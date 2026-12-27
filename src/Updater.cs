@@ -69,10 +69,10 @@ namespace ShaiTu {
     /// 3. 支持实时下载进度、取消、静默替换重启（保留全部截图缓存与设置）以及断网手动下载回退。
     /// </summary>
     public sealed class UpdateManager {
-        public const string RepoSlug = "weidaozhong/ShaiTu";
-        public const string ReleasesPageUrl = "https://github.com/weidaozhong/ShaiTu/releases/latest";
-        public const string ManifestDirectUrl = "https://github.com/weidaozhong/ShaiTu/releases/latest/download/update-manifest.json";
-        public const string ApiLatestUrl = "https://api.github.com/repos/weidaozhong/ShaiTu/releases/latest";
+        public const string RepoSlug = "weidaozhong/ShareTo";
+        public const string ReleasesPageUrl = "https://github.com/weidaozhong/ShareTo/releases/latest";
+        public const string ManifestDirectUrl = "https://github.com/weidaozhong/ShareTo/releases/latest/download/update-manifest.json";
+        public const string ApiLatestUrl = "https://api.github.com/repos/weidaozhong/ShareTo/releases/latest";
 
         // 若启用仓库私钥签名，可将对应的 RSA-2048 XML 公钥填入此处，客户端将强制校验证书签名。
         public const string BuiltInRsaPublicKeyXml = "";
@@ -653,7 +653,7 @@ namespace ShaiTu {
                 req.Method = "GET";
                 req.Timeout = timeoutMs;
                 req.ReadWriteTimeout = timeoutMs;
-                req.UserAgent = "ShaiTu/" + currentVersion;
+                req.UserAgent = "ShareTo/" + currentVersion;
                 req.AllowAutoRedirect = true;
                 using (var resp = (HttpWebResponse)req.GetResponse()) {
                     if (resp.StatusCode != HttpStatusCode.OK) return null;
@@ -673,7 +673,7 @@ namespace ShaiTu {
                 req.Method = "GET";
                 req.Timeout = 9000;
                 req.ReadWriteTimeout = 15000;
-                req.UserAgent = "ShaiTu/" + currentVersion;
+                req.UserAgent = "ShareTo/" + currentVersion;
                 req.AllowAutoRedirect = true;
 
                 using (var resp = (HttpWebResponse)req.GetResponse()) {

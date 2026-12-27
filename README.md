@@ -19,7 +19,7 @@
 
 ## 开始使用
 
-1. 前往 [Releases 页面](https://github.com/weidaozhong/ShaiTu/releases/latest) 下载最新便携版 ZIP，完整解压到固定文件夹。
+1. 前往 [Releases 页面](https://github.com/weidaozhong/ShareTo/releases/latest) 下载最新便携版 ZIP，完整解压到固定文件夹。
 2. 运行 `ShaiTu.exe`（保留同目录的 `ShaiTu.exe.config`），平时程序在任务栏托盘安静运行。
 3. 首次启动会弹出引导窗口，可直接点击「立即截图」或「添加图片」体验；**默认开启开机自启**（登录 Windows 后延迟 15 秒静默启动），随时可在托盘 →「更多设置」中关闭。
 
@@ -116,6 +116,6 @@
 
 本项目源码采用 [Apache License 2.0](./LICENSE) 开源。第三方材料保留原有许可，详见 [第三方许可证声明](./THIRD-PARTY-NOTICES.txt)。
 
-- **二次开发与注明来源**：基于本项目修改或二次分发（源码或编译产物）时，须遵循 Apache License 2.0，保留 [LICENSE](./LICENSE)、[NOTICE](./NOTICE) 及显著的修改说明，并注明来源于本项目（`https://github.com/weidaozhong/ShaiTu`）。
+- **二次开发与注明来源**：基于本项目修改或二次分发（源码或编译产物）时，须遵循 Apache License 2.0，保留 [LICENSE](./LICENSE)、[NOTICE](./NOTICE) 及显著的修改说明，并注明来源于本项目（`https://github.com/weidaozhong/ShareTo`）。
 - **名称与图标保留**：开源协议仅覆盖源代码，不授予将「晒图 / ShareTo（原英文名 ShaiTu）」名称及本项目自定义图标用于冒充官方版本的权利；修改或二次分发版本请更换名称与图标，同时可注明基于 ShareTo 修改。
 - **本机 OCR 组件**：取字功能调用本机 Windows / Microsoft 截图工具提供的系统组件，本项目不重新分发这些组件，相关说明见第三方许可证声明。

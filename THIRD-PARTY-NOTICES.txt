@@ -1,8 +1,8 @@
 Third-party license notices
 
-The upstream notice below is retained from the previous ShaiTu license.
+The upstream notice below is retained from the previous project license.
 It applies to inherited Tendedero material, where included, under its
-original MIT terms. ShaiTu's own code and modifications are licensed
+original MIT terms. ShareTo's own code and modifications are licensed
 under Apache License 2.0. This notice does not relicense upstream material.
 
 Tendedero: https://github.com/alejandrobujan/tendedero
@@ -47,15 +47,15 @@ are Tendedero or are endorsed by its author.
 
 Microsoft OCR components (not redistributed)
 
-ShaiTu can load OCR components that are installed with Microsoft Windows /
+ShareTo can load OCR components that are installed with Microsoft Windows /
 the Windows Snipping Tool (for example oneocr.dll, oneocr.onemodel and
 onnxruntime.dll). These files are not part of this repository or the release
-ZIP and are not redistributed by ShaiTu. At runtime they are copied from the
-locally installed Snipping Tool into the user's local ShaiTu cache and are
+ZIP and are not redistributed by ShareTo. At runtime they are copied from the
+locally installed Snipping Tool into the user's local ShareTo cache and are
 governed by the terms that accompany that Microsoft software.
 
-On systems without those components, ShaiTu uses the OCR API provided by
+On systems without those components, ShareTo uses the OCR API provided by
 Windows (Windows.Media.Ocr / WinMetadata), which is also an operating-system
 component and is not redistributed here.
 
-No OCR model, ONNX runtime or Microsoft OCR binary is bundled with ShaiTu.
+No OCR model, ONNX runtime or Microsoft OCR binary is bundled with ShareTo.

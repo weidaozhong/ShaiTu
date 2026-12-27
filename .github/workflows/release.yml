@@ -115,5 +115,5 @@ jobs:
           ) -join [Environment]::NewLine
           $notesPath = Join-Path $env:RUNNER_TEMP 'shaitu-release-notes.md'
           [IO.File]::WriteAllText($notesPath, $notes, [Text.UTF8Encoding]::new($false))
-          gh release create $env:RELEASE_TAG ('release/ShaiTu-Windows-v' + $env:VERSION + '-portable.zip') 'release/SHA256SUMS.txt' 'release/update-manifest.json' --repo $env:GITHUB_REPOSITORY --verify-tag --title ('ShaiTu ' + $env:RELEASE_TAG) --notes-file $notesPath
+          gh release create $env:RELEASE_TAG ('release/ShaiTu-Windows-v' + $env:VERSION + '-portable.zip') 'release/SHA256SUMS.txt' 'release/update-manifest.json' --repo $env:GITHUB_REPOSITORY --verify-tag --title ('ShareTo ' + $env:RELEASE_TAG) --notes-file $notesPath
           if ($LASTEXITCODE -ne 0) { throw 'GitHub Release publishing failed.' }

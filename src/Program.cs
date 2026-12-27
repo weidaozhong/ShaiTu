@@ -11,9 +11,9 @@ using Forms = System.Windows.Forms;
 
 [assembly: System.Reflection.AssemblyTitle("晒图 · ShareTo")]
 [assembly: System.Reflection.AssemblyVersion("1.1.0.0")]
-[assembly: System.Reflection.AssemblyCopyright("Copyright © 2026 weidaozhong · https://github.com/weidaozhong/ShaiTu")]
+[assembly: System.Reflection.AssemblyCopyright("Copyright © 2026 weidaozhong · https://github.com/weidaozhong/ShareTo")]
 [assembly: System.Reflection.AssemblyMetadata("License", "Apache-2.0")]
-[assembly: System.Reflection.AssemblyMetadata("RepositoryUrl", "https://github.com/weidaozhong/ShaiTu")]
+[assembly: System.Reflection.AssemblyMetadata("RepositoryUrl", "https://github.com/weidaozhong/ShareTo")]
 
 namespace ShaiTu {
     public sealed class Program {
@@ -593,10 +593,10 @@ namespace ShaiTu {
                 stack.Children.Add(new System.Windows.Controls.TextBlock { Text = "晒图 · ShareTo", FontSize = 17, FontWeight = FontWeights.SemiBold, Foreground = UiTheme.InkPrimary, HorizontalAlignment = HorizontalAlignment.Center });
                 stack.Children.Add(new System.Windows.Controls.TextBlock { Text = "版本 " + CurrentVersion() + " · 桌面截图晾衣绳与本机离线取字", FontSize = 12, Foreground = UiTheme.InkSecondary, Margin = new Thickness(0, 5, 0, 0), HorizontalAlignment = HorizontalAlignment.Center });
                 stack.Children.Add(new System.Windows.Controls.TextBlock { Text = "Apache License 2.0 · Copyright © 2026 weidaozhong", FontSize = 11, Foreground = UiTheme.InkMuted, Margin = new Thickness(0, 4, 0, 2), HorizontalAlignment = HorizontalAlignment.Center });
-                var repoLink = new System.Windows.Controls.TextBlock { Text = "github.com/weidaozhong/ShaiTu", FontSize = 11, Foreground = UiTheme.TealInk, Margin = new Thickness(0, 0, 0, 16), HorizontalAlignment = HorizontalAlignment.Center, Cursor = System.Windows.Input.Cursors.Hand };
+                var repoLink = new System.Windows.Controls.TextBlock { Text = "github.com/weidaozhong/ShareTo", FontSize = 11, Foreground = UiTheme.TealInk, Margin = new Thickness(0, 0, 0, 16), HorizontalAlignment = HorizontalAlignment.Center, Cursor = System.Windows.Input.Cursors.Hand };
                 repoLink.MouseLeftButtonDown += delegate(object s, System.Windows.Input.MouseButtonEventArgs ev) {
                     ev.Handled = true;
-                    try { Process.Start(new ProcessStartInfo("https://github.com/weidaozhong/ShaiTu") { UseShellExecute = true }); }
+                    try { Process.Start(new ProcessStartInfo("https://github.com/weidaozhong/ShareTo") { UseShellExecute = true }); }
                     catch (Exception ex) { store.Log(ex); }
                 };
                 stack.Children.Add(repoLink);

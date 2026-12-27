@@ -39,7 +39,7 @@ try {
     $taskEntry = $taskZip.CreateEntry('START-HERE.txt')
     $taskWriter = [IO.StreamWriter]::new($taskEntry.Open(), [Text.UTF8Encoding]::new($true))
     try {
-        $taskWriter.WriteLine('ShareTo (ShaiTu) ' + $Version)
+        $taskWriter.WriteLine('ShareTo (晒图) ' + $Version)
         $taskWriter.WriteLine('License: Apache License 2.0. See LICENSE.txt, NOTICE.txt and THIRD-PARTY-NOTICES.txt.')
         $taskWriter.WriteLine('Requirements: 64-bit Windows 10 1903+ / Windows 11, .NET Framework 4.8. Snipaste is optional.')
         $taskWriter.WriteLine('Extract the entire ZIP to a permanent folder, then run ShaiTu.exe. Keep ShaiTu.exe.config beside it.')
@@ -56,12 +56,12 @@ try {
         $taskWriter.WriteLine('Snipaste desktop pins remain available for dragging and comparison.')
         $taskWriter.WriteLine('New photos enter from the left. At eight photos, the current rightmost photo is removed when another arrives.')
         $taskWriter.WriteLine('Dragging a photo outside the clothesline opens a Save As dialog while keeping the photo on the rope; press Esc or right-click while dragging to cancel. Remove a photo via the hover × button or menu.')
-        $taskWriter.WriteLine('Click or right-click the tray icon to open the control center; tray exit clears ShaiTu screenshots.')
+        $taskWriter.WriteLine('Click or right-click the tray icon to open the control center; tray exit clears ShareTo screenshots.')
         $taskWriter.WriteLine('Snipaste originals and explicitly saved images remain untouched.')
         $taskWriter.WriteLine('With photos present, the right-edge handle stays visible: click it to expand or collapse; hovering reveals when hidden.')
         $taskWriter.WriteLine('The clothesline auto-hides 0.6 seconds after the pointer leaves it.')
         $taskWriter.WriteLine('Startup is enabled on first run; the app opens 15 seconds after Windows logon. Disable it in the tray if unwanted.')
-        $taskWriter.WriteLine('Source and Chinese guide: https://github.com/weidaozhong/ShaiTu')
+        $taskWriter.WriteLine('Source and Chinese guide: https://github.com/weidaozhong/ShareTo')
     } finally { $taskWriter.Dispose() }
 } finally { $taskZip.Dispose() }
 $taskHash = (Get-FileHash -LiteralPath $taskZipPath -Algorithm SHA256).Hash.ToLowerInvariant()
@@ -87,7 +87,7 @@ $manifestObj = [ordered]@{
     sha256 = $taskHash
     signature = $signature
     notes = $ReleaseNotes
-    releaseUrl = ('https://github.com/weidaozhong/ShaiTu/releases/tag/v' + $Version)
+    releaseUrl = ('https://github.com/weidaozhong/ShareTo/releases/tag/v' + $Version)
     mirrors = @()
 }
 $manifestJson = $manifestObj | ConvertTo-Json -Depth 4
