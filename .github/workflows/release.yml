@@ -98,7 +98,7 @@ jobs:
             '- Redesigned visual identity across all windows with a fresh light-base icon, fine brushed steel clothesline, and four-tone matte wooden pins.',
             '- Modern tray control center (left or right click) with quick action tiles, toggle switches, and a dedicated right-side More Settings window.',
             '- Upgraded OCR text workbench: smooth continuous line selection highlights, inline side-by-side text proofreading drawer, zoom controls (Ctrl+wheel), multi-photo switching (Left/Right), and direct Save As (Ctrl+S).',
-            '- Dragging a photo off the clothesline now opens a custom Save As dialog while keeping the photo on the rope; press Esc or right-click during drag to cancel with live on-screen guidance. Hover × removes a photo.',
+            '- Dragging a photo off the clothesline now opens a custom Save As dialog while keeping the photo on the rope; press Esc or right-click during drag to cancel with live on-screen guidance. Hover close (x) removes a photo.',
             '',
             'Requirements: 64-bit Windows 10 1903+ / Windows 11 and .NET Framework 4.8. Snipaste is optional.',
             'Out of the box: no Snipaste or OCR path configuration is required. Capture uses Snipaste when present, otherwise Windows Capture (Win+Shift+S).',

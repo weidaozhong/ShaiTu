@@ -10,7 +10,7 @@ using Microsoft.Win32;
 using Forms = System.Windows.Forms;
 
 [assembly: System.Reflection.AssemblyTitle("晒图 · ShaiTu")]
-[assembly: System.Reflection.AssemblyVersion("0.8.0.0")]
+[assembly: System.Reflection.AssemblyVersion("1.0.0.0")]
 [assembly: System.Reflection.AssemblyMetadata("License", "Apache-2.0")]
 
 namespace ShaiTu {
@@ -526,7 +526,7 @@ namespace ShaiTu {
                 System.Windows.Media.RenderOptions.SetBitmapScalingMode(img, System.Windows.Media.BitmapScalingMode.HighQuality);
                 stack.Children.Add(img);
                 stack.Children.Add(new System.Windows.Controls.TextBlock { Text = "晒图 · ShaiTu", FontSize = 17, FontWeight = FontWeights.SemiBold, Foreground = UiTheme.InkPrimary, HorizontalAlignment = HorizontalAlignment.Center });
-                stack.Children.Add(new System.Windows.Controls.TextBlock { Text = "版本 0.8.0 · 桌面截图晾衣绳与本机离线取字", FontSize = 12, Foreground = UiTheme.InkSecondary, Margin = new Thickness(0, 5, 0, 0), HorizontalAlignment = HorizontalAlignment.Center });
+                stack.Children.Add(new System.Windows.Controls.TextBlock { Text = "版本 1.0.0 · 桌面截图晾衣绳与本机离线取字", FontSize = 12, Foreground = UiTheme.InkSecondary, Margin = new Thickness(0, 5, 0, 0), HorizontalAlignment = HorizontalAlignment.Center });
                 stack.Children.Add(new System.Windows.Controls.TextBlock { Text = "Apache License 2.0", FontSize = 11, Foreground = UiTheme.InkMuted, Margin = new Thickness(0, 4, 0, 16), HorizontalAlignment = HorizontalAlignment.Center });
                 var ok = UiTheme.CreateButton("知道了", UiTheme.ButtonKind.Primary, delegate { about.Close(); }, null, 9, new Thickness(24, 7, 24, 7));
                 stack.Children.Add(ok);
