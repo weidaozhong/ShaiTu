@@ -17,6 +17,7 @@ namespace ShaiTu {
             int exit = 0;
             try {
                 var store = new Store(Path.Combine(output, "state"));
+                store.ImportImage(SelfTest.DrawSample(1), "workbench-test-2");
                 store.ImportImage(SelfTest.DrawSample(0), "workbench-test");
                 var window = new WorkbenchWindow(store, store.Items[0], delegate(Exception ex) { report.Add("ERROR: " + ex.Message); }, delegate { });
                 window.Topmost = false;
@@ -40,6 +41,12 @@ namespace ShaiTu {
                         window.Dispatcher.Invoke(new Action(delegate { }), DispatcherPriority.Render);
                         Render(window, Path.Combine(output, "workbench-selected.png"));
                         report.Add("Select-all rendered");
+                        window.ToggleInlineEditor(false);
+                        window.UpdateLayout();
+                        window.Dispatcher.Invoke(new Action(delegate { }), DispatcherPriority.Render);
+                        Render(window, Path.Combine(output, "workbench-editor.png"));
+                        report.Add("Inline editor rendered");
+                        window.ToggleInlineEditor(false);
                         var other = new Window { Width = 220, Height = 120, WindowStyle = WindowStyle.None, Topmost = true, ShowInTaskbar = false, Background = Brushes.White };
                         other.Show(); other.Activate();
                         window.Dispatcher.Invoke(new Action(delegate { }), DispatcherPriority.Background);

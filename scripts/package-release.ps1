@@ -1,4 +1,4 @@
-param(
+﻿param(
     [Parameter(Mandatory = $true)][string]$Version,
     [string]$InputDirectory = '',
     [string]$OutputDirectory = ''
@@ -51,8 +51,8 @@ try {
         $taskWriter.WriteLine('Default show/hide shortcut: Ctrl + Alt + T; customize it in the tray menu.')
         $taskWriter.WriteLine('Snipaste desktop pins remain available for dragging and comparison.')
         $taskWriter.WriteLine('New photos enter from the left. At eight photos, the current rightmost photo is removed when another arrives.')
-        $taskWriter.WriteLine('Dropping a photo outside the clothesline removes its ShaiTu cache without creating a desktop or folder copy. Use Save As to export.')
-        $taskWriter.WriteLine('Tray exit clears ShaiTu screenshots.')
+        $taskWriter.WriteLine('Dragging a photo outside the clothesline opens a Save As dialog while keeping the photo on the rope; press Esc or right-click while dragging to cancel. Remove a photo via the hover × button or menu.')
+        $taskWriter.WriteLine('Click or right-click the tray icon to open the control center; tray exit clears ShaiTu screenshots.')
         $taskWriter.WriteLine('Snipaste originals and explicitly saved images remain untouched.')
         $taskWriter.WriteLine('With photos present, the right-edge handle stays visible: click it to expand or collapse; hovering reveals when hidden.')
         $taskWriter.WriteLine('The clothesline auto-hides 0.6 seconds after the pointer leaves it.')

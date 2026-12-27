@@ -10,7 +10,7 @@ using Microsoft.Win32;
 using Forms = System.Windows.Forms;
 
 [assembly: System.Reflection.AssemblyTitle("晒图 · ShaiTu")]
-[assembly: System.Reflection.AssemblyVersion("0.7.5.0")]
+[assembly: System.Reflection.AssemblyVersion("0.8.0.0")]
 [assembly: System.Reflection.AssemblyMetadata("License", "Apache-2.0")]
 
 namespace ShaiTu {
@@ -25,7 +25,8 @@ namespace ShaiTu {
         readonly DisplaySession display = new DisplaySession();
         readonly WindowsCaptureSession windowsCapture = new WindowsCaptureSession();
         Forms.NotifyIcon tray;
-        Forms.ContextMenuStrip menu;
+        TrayPopoverWindow trayPopover;
+        DateTime trayPopoverClosedAt = DateTime.MinValue;
         DispatcherTimer timer;
         uint clipboardSequence;
         bool clipboardPending;
@@ -47,6 +48,7 @@ namespace ShaiTu {
             if (args.Length >= 2 && args[0] == "--ocr-test") return OcrTest.Run(args[1]);
             if (args.Length >= 2 && args[0] == "--workbench-test") return WorkbenchTest.Run(args[1]);
             if (args.Length >= 2 && args[0] == "--welcome-test") return WelcomeTest.Run(args[1]);
+            if (args.Length >= 2 && args[0] == "--tray-test") return TrayTest.Run(args[1]);
             if (args.Length >= 2 && args[0] == "--ocr-batch") return OcrBatch.Run(args[1]);
             if (args.Length >= 2 && args[0] == "--snipaste-test") return SelfTest.SnipasteLive(args[1]);
             if (args.Length >= 2 && args[0] == "--layout-metrics") return SelfTest.LayoutMetrics(args[1]);
@@ -76,12 +78,15 @@ namespace ShaiTu {
             line.TextRequested += delegate(Photo photo) { OpenWorkbench(photo); };
             line.CopyTextRequested += CopyPhotoText;
             edgeHandle = new EdgeHandleWindow();
+            edgeHandle.SetCount(store.Items.Count);
+            store.Changed += delegate { if (edgeHandle != null) edgeHandle.SetCount(store.Items.Count); };
             edgeHandle.OpenRequested += delegate(Forms.Screen screen) {
                 if (closing || line.Busy || line.Dragging || store.Items.Count == 0 || Native.IsFullscreen(screen)) return;
                 ToggleFromHandle(screen);
             };
             tray = new Forms.NotifyIcon { Text = "晒图 · 截图随手可取", Icon = AppIcons.CreateTrayIcon(), Visible = true };
-            BuildMenu(); tray.DoubleClick += delegate { Show(); };
+            tray.MouseUp += OnTrayMouseUp;
+            tray.DoubleClick += delegate { CloseTrayPopover(); Show(); };
             watcher = new IncomingWatcher(app.Dispatcher, delegate(string file) { if (store.ImportFile(file, "监听文件夹")) NewPhoto(); }, Error);
             ConfigureWatcher();
             new WindowInteropHelper(line).EnsureHandle();
@@ -91,8 +96,8 @@ namespace ShaiTu {
                 if (store.ImportImage(image, "Snipaste:" + Path.GetFileName(snipaste.CurrentFile))) NewPhoto();
             }, Error);
             snipaste.ScanRequested += QueueSnipasteScan;
-            ConfigureSnipaste(); BuildMenu();
-            line.DisplayModeChanged += delegate { display.CollapseManually(); BuildMenu(); if (line.Pinned) line.Reveal(Forms.Screen.FromPoint(Forms.Cursor.Position), true); };
+            ConfigureSnipaste();
+            line.DisplayModeChanged += delegate { display.CollapseManually(); if (line.Pinned) line.Reveal(Forms.Screen.FromPoint(Forms.Cursor.Position), true); };
             // Do not ingest a clipboard image that predates this launch.
             clipboardSequence = Native.GetClipboardSequenceNumber();
             timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) }; timer.Tick += Tick; timer.Start();
@@ -104,7 +109,7 @@ namespace ShaiTu {
             if (!line.HotkeyAvailable && smokeOutput == null) Error(new InvalidOperationException(HotkeyBinding.Label(store.Settings.HotkeyModifiers, store.Settings.HotkeyKey) + " 已被占用，可在托盘重新设置展开快捷键。"));
             bool startupHidden = !line.Revealed && !line.IsVisible;
             initializing = false;
-            if (firstRun && smokeOutput == null) app.Dispatcher.BeginInvoke(new Action(ShowWelcome), DispatcherPriority.ApplicationIdle);
+            if (firstRun && smokeOutput == null) app.Dispatcher.BeginInvoke(new Action(delegate { ShowWelcome(false); }), DispatcherPriority.ApplicationIdle);
             if (line.Pinned && smokeOutput == null) Show();
             if (smokeOutput != null) {
                 line.Place(Forms.Screen.FromPoint(Forms.Cursor.Position));
@@ -274,7 +279,7 @@ namespace ShaiTu {
             if (store.Settings.SnipasteEnabled) {
                 if (ticks % 25 == 0 && String.IsNullOrWhiteSpace(store.Settings.SnipasteFolder)) {
                     string detected = SnipasteBridge.Discover();
-                    if (detected != null && !String.Equals(detected, snipaste.HistoryFolder, StringComparison.OrdinalIgnoreCase)) { snipaste.Configure(detected); BuildMenu(); }
+                    if (detected != null && !String.Equals(detected, snipaste.HistoryFolder, StringComparison.OrdinalIgnoreCase)) { snipaste.Configure(detected); }
                 }
                 snipaste.Tick();
             }
@@ -371,102 +376,175 @@ namespace ShaiTu {
                 }
             } finally { line.Busy = false; line.KeepUntil = DateTime.Now.AddSeconds(3); }
         }
-        Forms.ToolStripMenuItem Item(string label, Action action) {
-            var item = new Forms.ToolStripMenuItem(label); item.Click += delegate { try { action(); } catch (Exception ex) { Error(ex); } }; return item;
+        void OnTrayMouseUp(object sender, Forms.MouseEventArgs e) {
+            if (e.Button != Forms.MouseButtons.Right && e.Button != Forms.MouseButtons.Left) return;
+            var pos = Forms.Cursor.Position;
+            app.Dispatcher.BeginInvoke(new Action(delegate {
+                if (closing) return;
+                if (trayPopover != null) { CloseTrayPopover(); return; }
+                // 若因点击托盘图标刚触发失焦关闭，短时间内不重开以保证“点开再点关”手感。
+                if ((DateTime.UtcNow - trayPopoverClosedAt).TotalMilliseconds < 220) return;
+                OpenTrayPopover(pos);
+            }));
         }
-        void BuildMenu() {
-            if (menu != null) menu.Dispose();
-            menu = new Forms.ContextMenuStrip();
-            menu.Items.Add(Item("展开 / 收起    " + HotkeyBinding.Label(store.Settings.HotkeyModifiers, store.Settings.HotkeyKey), Toggle));
-            menu.Items.Add(Item("设置展开 / 收起快捷键…", ConfigureHotkey));
-            var capture = Item("截图", Capture); menu.Items.Add(capture);
-            menu.Items.Add(Item("截图并取字（识别后复制）", CaptureAndRecognize));
-            menu.Items.Add(Item("添加图片…", Import));
-            menu.Opening += delegate { capture.Text = SnipasteCommands.RunningExecutable() != null
-                ? "Snipaste 截图    " + SnipasteCommands.HotkeyLabel() : "Windows 截图    Win + Shift + S"; };
-            menu.Items.Add(new Forms.ToolStripSeparator());
-            var autoHide = Item("自动隐藏（默认开启）", delegate { line.Pinned = !line.Pinned; });
-            autoHide.Checked = store.Settings.AutoHide; menu.Items.Add(autoHide);
-            var clip = Item("接收剪贴板图片", delegate {
-                bool old = store.Settings.ClipboardEnabled;
-                store.Settings.ClipboardEnabled = !old;
-                try { store.Save(); } catch { store.Settings.ClipboardEnabled = old; throw; }
-                clipboardPending = false; clipboardSequence = Native.GetClipboardSequenceNumber(); BuildMenu();
-            }); clip.Checked = store.Settings.ClipboardEnabled; menu.Items.Add(clip);
-            var snip = Item("接收 Snipaste 钉在桌面的图片", delegate {
-                bool old = store.Settings.SnipasteEnabled; store.Settings.SnipasteEnabled = !old;
-                try { store.Save(); } catch { store.Settings.SnipasteEnabled = old; throw; }
-                ConfigureSnipaste(); BuildMenu();
-            }); snip.Checked = store.Settings.SnipasteEnabled; menu.Items.Add(snip);
-            var status = new Forms.ToolStripMenuItem(snipaste != null && snipaste.HistoryFolder != null ? "Snipaste 已连接（保留桌面贴图）" : "Snipaste：启动后自动检测");
-            status.Enabled = false; status.ToolTipText = snipaste == null ? "" : snipaste.HistoryFolder; menu.Items.Add(status);
-            menu.Items.Add(Item("选择 Snipaste 目录…", delegate {
-                line.Busy = true;
-                try {
-                    using (var dialog = new Forms.FolderBrowserDialog { Description = "选择 Snipaste 安装目录或 history 目录。只读取贴图，保留 Snipaste 原文件。" }) {
-                        if (dialog.ShowDialog() == Forms.DialogResult.OK) {
-                            string old = store.Settings.SnipasteFolder; store.Settings.SnipasteFolder = dialog.SelectedPath;
-                            try { store.Save(); } catch { store.Settings.SnipasteFolder = old; throw; } ConfigureSnipaste(); BuildMenu();
-                        }
-                    }
-                } finally { line.Busy = false; }
-            }));
-            menu.Items.Add(Item("恢复 Snipaste 自动检测", delegate {
-                string old = store.Settings.SnipasteFolder; store.Settings.SnipasteFolder = "";
-                try { store.Save(); } catch { store.Settings.SnipasteFolder = old; throw; } ConfigureSnipaste(); BuildMenu();
-            }));
-            menu.Items.Add(Item("重置晾衣绳高度", delegate {
-                double old = store.Settings.HeightOffset; store.Settings.HeightOffset = 0;
-                try { store.Save(); } catch { store.Settings.HeightOffset = old; throw; }
-                if (line.Revealed) line.Place(Forms.Screen.FromHandle(line.Handle));
-            }));
-            var edge = Item("屏幕右侧小把手唤出", delegate {
-                bool old = store.Settings.EdgeEnabled; store.Settings.EdgeEnabled = !old;
-                try { store.Save(); } catch { store.Settings.EdgeEnabled = old; throw; } BuildMenu();
-            }); edge.Checked = store.Settings.EdgeEnabled; menu.Items.Add(edge);
-            menu.Items.Add(Item("选择截图监听文件夹…", delegate {
-                line.Busy = true;
-                try {
-                    using (var dialog = new Forms.FolderBrowserDialog { Description = "接收此文件夹中新建的图片。", ShowNewFolderButton = true }) {
-                        if (dialog.ShowDialog() == Forms.DialogResult.OK) {
-                            string old = store.Settings.WatchFolder; store.Settings.WatchFolder = dialog.SelectedPath;
-                            try { store.Save(); } catch { store.Settings.WatchFolder = old; throw; } ConfigureWatcher();
-                        }
-                    }
-                } finally { line.Busy = false; }
-            }));
-            menu.Items.Add(Item("停止接收文件夹图片", delegate {
-                string old = store.Settings.WatchFolder; store.Settings.WatchFolder = "";
-                try { store.Save(); } catch { store.Settings.WatchFolder = old; throw; } ConfigureWatcher();
-            }));
-            var startup = Item("开机启动（登录后 15 秒）", ToggleStartup); startup.Checked = StartupEnabled(); menu.Items.Add(startup);
-            menu.Items.Add(new Forms.ToolStripSeparator());
-            menu.Items.Add(Item("清空晾衣绳", delegate {
-                line.Busy = true;
-                try { store.ClearForExit(); display.CollapseManually(); }
-                finally { line.Busy = false; }
-            }));
-            menu.Items.Add(Item("打开缓存文件夹", delegate { Process.Start("explorer.exe", "\"" + store.Cache + "\""); }));
-            menu.Items.Add(Item("使用说明", delegate {
-                line.Busy = true;
-                try { MessageBox.Show("使用 Snipaste 原快捷键截图，选择钉在桌面后才上晾衣绳。\n直接复制不上绳；编辑后钉图只接收最终版本。\n没有运行 Snipaste 时，托盘可使用 Windows 截图。\n系统截图需复制到剪贴板；Esc 取消，2 分钟后停止本次接收。\n\n左键复制，右键取字。\nShift + 右键打开更多操作，可另存需要保留的图片。\n拖到另一张图上交换位置；按住图片拖动，可移到绳子任意位置；拖绳调整高度。\n\n有图片时右侧小把手始终显示：单击可展开或收起；隐藏时悬停 0.3 秒也可展开。\n鼠标留在挂绳区保持显示，离开 0.6 秒收起。\n钉图成功后展开确认，快捷键展开后保持显示。\n没有图片时，绳子和小把手都隐藏。\nSnipaste 桌面贴图可自由拖动对比。\n拖出绳外松手会取下并清理缓存，不会在桌面生成副本；清空或退出同样只清理晒图缓存。\nSnipaste 贴图及原文件由 Snipaste 管理。", "晒图使用说明"); }
-                finally { line.Busy = false; }
-            }));
-            menu.Items.Add(Item("关于晒图", delegate {
-                line.Busy = true;
-                MessageBox.Show("晒图 0.7.5\n\n截图晾衣绳与本地取字\nApache License 2.0", "关于晒图");
+
+        void CloseTrayPopover() {
+            TrayPopoverWindow pop = trayPopover;
+            if (pop == null) return;
+            trayPopover = null;
+            try { pop.Close(); } catch { }
+        }
+
+        TrayPopoverState ReadTrayState() {
+            return new TrayPopoverState {
+                PhotoCount = store.Items.Count,
+                LineRevealed = line.Revealed,
+                HotkeyLabel = HotkeyBinding.Label(store.Settings.HotkeyModifiers, store.Settings.HotkeyKey),
+                SnipasteRunning = SnipasteCommands.RunningExecutable() != null,
+                SnipasteHotkey = SnipasteCommands.HotkeyLabel(),
+                SnipasteConnected = snipaste != null && snipaste.HistoryFolder != null,
+                SnipasteFolder = store.Settings.SnipasteFolder ?? "",
+                AutoHide = store.Settings.AutoHide,
+                EdgeEnabled = store.Settings.EdgeEnabled,
+                SnipasteEnabled = store.Settings.SnipasteEnabled,
+                ClipboardEnabled = store.Settings.ClipboardEnabled,
+                StartupEnabled = StartupEnabled(),
+                WatchFolder = store.Settings.WatchFolder ?? ""
+            };
+        }
+
+        void OpenTrayPopover(System.Drawing.Point cursorPos) {
+            CloseTrayPopover();
+            var actions = new TrayPopoverActions {
+                ReadState = ReadTrayState,
+                ToggleLine = Toggle,
+                Capture = Capture,
+                CaptureAndRecognize = CaptureAndRecognize,
+                Import = Import,
+                SetAutoHide = delegate(bool v) { line.Pinned = !v; },
+                SetEdgeEnabled = delegate(bool v) {
+                    bool old = store.Settings.EdgeEnabled;
+                    store.Settings.EdgeEnabled = v;
+                    try { store.Save(); } catch (Exception ex) { store.Settings.EdgeEnabled = old; Error(ex); }
+                },
+                SetSnipasteEnabled = delegate(bool v) {
+                    bool old = store.Settings.SnipasteEnabled;
+                    store.Settings.SnipasteEnabled = v;
+                    try { store.Save(); ConfigureSnipaste(); } catch (Exception ex) { store.Settings.SnipasteEnabled = old; Error(ex); }
+                },
+                SetClipboardEnabled = delegate(bool v) {
+                    bool old = store.Settings.ClipboardEnabled;
+                    store.Settings.ClipboardEnabled = v;
+                    try { store.Save(); clipboardPending = false; clipboardSequence = Native.GetClipboardSequenceNumber(); }
+                    catch (Exception ex) { store.Settings.ClipboardEnabled = old; Error(ex); }
+                },
+                SetStartupEnabled = delegate(bool v) { SetStartup(v); },
+                ConfigureHotkey = ConfigureHotkey,
+                ChooseSnipasteFolder = ChooseSnipasteFolder,
+                ResetSnipasteAuto = delegate {
+                    string old = store.Settings.SnipasteFolder; store.Settings.SnipasteFolder = "";
+                    try { store.Save(); ConfigureSnipaste(); } catch (Exception ex) { store.Settings.SnipasteFolder = old; Error(ex); }
+                },
+                ChooseWatchFolder = ChooseWatchFolder,
+                StopWatchFolder = delegate {
+                    string old = store.Settings.WatchFolder; store.Settings.WatchFolder = "";
+                    try { store.Save(); ConfigureWatcher(); } catch (Exception ex) { store.Settings.WatchFolder = old; Error(ex); }
+                },
+                ResetHeight = delegate {
+                    double old = store.Settings.HeightOffset; store.Settings.HeightOffset = 0;
+                    try { store.Save(); if (line.Revealed) line.Place(Forms.Screen.FromHandle(line.Handle)); }
+                    catch (Exception ex) { store.Settings.HeightOffset = old; Error(ex); }
+                },
+                OpenCacheFolder = delegate { TryStartExplorer(store.Cache); },
+                ClearPhotos = delegate {
+                    line.Busy = true;
+                    try { store.ClearForExit(); display.CollapseManually(); }
+                    catch (Exception ex) { Error(ex); }
+                    finally { line.Busy = false; }
+                },
+                ShowGuide = delegate { ShowWelcome(true); },
+                ShowAbout = ShowAboutWindow,
+                ExitApp = ExitFromTray
+            };
+
+            TrayPopoverWindow pop = null;
+            pop = new TrayPopoverWindow(actions, false);
+            pop.Closed += delegate {
+                if (trayPopover == pop) {
+                    trayPopover = null;
+                    trayPopoverClosedAt = DateTime.UtcNow;
+                }
                 line.Busy = false;
-            }));
-            menu.Items.Add(new Forms.ToolStripSeparator()); menu.Items.Add(Item("清理截图并退出", ExitFromTray));
-            menu.Opened += delegate { line.Busy = true; }; menu.Closed += delegate { line.Busy = false; line.KeepUntil = DateTime.Now.AddSeconds(1); };
-            tray.ContextMenuStrip = menu;
+                line.KeepUntil = DateTime.Now.AddSeconds(1);
+            };
+            trayPopover = pop;
+            line.Busy = true;
+            pop.ShowAtCursor(cursorPos);
         }
+
+        void TryStartExplorer(string folder) {
+            try { Process.Start("explorer.exe", "\"" + folder + "\""); } catch (Exception ex) { Error(ex); }
+        }
+
+        void ChooseSnipasteFolder() {
+            line.Busy = true;
+            try {
+                using (var dialog = new Forms.FolderBrowserDialog { Description = "选择 Snipaste 安装目录或 history 目录。只读取贴图，保留 Snipaste 原文件。" }) {
+                    if (dialog.ShowDialog() == Forms.DialogResult.OK) {
+                        string old = store.Settings.SnipasteFolder; store.Settings.SnipasteFolder = dialog.SelectedPath;
+                        try { store.Save(); ConfigureSnipaste(); } catch (Exception ex) { store.Settings.SnipasteFolder = old; Error(ex); }
+                    }
+                }
+            } finally { line.Busy = false; }
+        }
+
+        void ChooseWatchFolder() {
+            line.Busy = true;
+            try {
+                using (var dialog = new Forms.FolderBrowserDialog { Description = "接收此文件夹中新建的图片。", ShowNewFolderButton = true }) {
+                    if (dialog.ShowDialog() == Forms.DialogResult.OK) {
+                        string old = store.Settings.WatchFolder; store.Settings.WatchFolder = dialog.SelectedPath;
+                        try { store.Save(); ConfigureWatcher(); } catch (Exception ex) { store.Settings.WatchFolder = old; Error(ex); }
+                    }
+                }
+            } finally { line.Busy = false; }
+        }
+
+        void ShowAboutWindow() {
+            line.Busy = true;
+            try {
+                var about = new Window {
+                    Title = "关于晒图", Icon = AppIcons.WindowIcon, Width = 360, SizeToContent = SizeToContent.Height,
+                    WindowStyle = WindowStyle.None, AllowsTransparency = true, Background = System.Windows.Media.Brushes.Transparent,
+                    ResizeMode = ResizeMode.NoResize, WindowStartupLocation = WindowStartupLocation.CenterScreen,
+                    Topmost = true, FontFamily = UiTheme.FontUi
+                };
+                UiTheme.ApplyCrispRendering(about);
+                var stack = new System.Windows.Controls.StackPanel { HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(22, 20, 22, 18) };
+                var card = UiTheme.CreateWindowFrame(stack, 16, 16);
+                var img = new System.Windows.Controls.Image { Source = AppIcons.WindowIcon, Width = 56, Height = 56, Margin = new Thickness(0, 0, 0, 12) };
+                System.Windows.Media.RenderOptions.SetBitmapScalingMode(img, System.Windows.Media.BitmapScalingMode.HighQuality);
+                stack.Children.Add(img);
+                stack.Children.Add(new System.Windows.Controls.TextBlock { Text = "晒图 · ShaiTu", FontSize = 17, FontWeight = FontWeights.SemiBold, Foreground = UiTheme.InkPrimary, HorizontalAlignment = HorizontalAlignment.Center });
+                stack.Children.Add(new System.Windows.Controls.TextBlock { Text = "版本 0.8.0 · 桌面截图晾衣绳与本机离线取字", FontSize = 12, Foreground = UiTheme.InkSecondary, Margin = new Thickness(0, 5, 0, 0), HorizontalAlignment = HorizontalAlignment.Center });
+                stack.Children.Add(new System.Windows.Controls.TextBlock { Text = "Apache License 2.0", FontSize = 11, Foreground = UiTheme.InkMuted, Margin = new Thickness(0, 4, 0, 16), HorizontalAlignment = HorizontalAlignment.Center });
+                var ok = UiTheme.CreateButton("知道了", UiTheme.ButtonKind.Primary, delegate { about.Close(); }, null, 9, new Thickness(24, 7, 24, 7));
+                stack.Children.Add(ok);
+                card.MouseLeftButtonDown += delegate(object s, System.Windows.Input.MouseButtonEventArgs ev) {
+                    if (ev.ButtonState == System.Windows.Input.MouseButtonState.Pressed) { try { about.DragMove(); } catch { } }
+                };
+                about.Content = card;
+                about.PreviewKeyDown += delegate(object s, System.Windows.Input.KeyEventArgs ev) { if (ev.Key == System.Windows.Input.Key.Escape) { about.Close(); ev.Handled = true; } };
+                about.ShowDialog();
+            } finally { line.Busy = false; }
+        }
+
         void ConfigureHotkey() {
             line.Busy = true;
             try {
                 var dialog = new HotkeyDialog(store.Settings.HotkeyModifiers, store.Settings.HotkeyKey,
                     delegate(uint modifiers, uint key) { string failure; return line.ChangeHotkey(modifiers, key, out failure) ? "" : failure; });
-                dialog.ShowDialog(); BuildMenu();
+                dialog.ShowDialog();
             } finally { line.Busy = false; }
         }
         void ExitFromTray() {
@@ -489,16 +567,14 @@ namespace ShaiTu {
             try { return new StartupRegistration(Forms.Application.ExecutablePath).Enabled; }
             catch { return false; }
         }
-        void ToggleStartup() {
+        void SetStartup(bool enable) {
             var startup = new StartupRegistration(Forms.Application.ExecutablePath);
             try {
-                bool enable = !startup.Enabled;
                 if (enable) startup.Enable(); else startup.Disable();
                 store.Settings.StartupEnabled = enable;
                 store.Settings.StartupConfigured = true;
                 store.Save();
                 StartupRegistration.RemoveLegacy();
-                BuildMenu();
             } catch (Exception ex) { Error(ex); }
         }
         static int StartupCommand(string command) {
@@ -525,12 +601,14 @@ namespace ShaiTu {
                 return 1;
             }
         }
-        void ShowWelcome() {
-            if (closing || welcome != null) return;
+        void ShowWelcome(bool guideMode = false) {
+            if (closing) return;
+            if (welcome != null) { welcome.Activate(); return; }
             try { store.Save(); } catch (Exception ex) { store.Log(ex); }
             welcome = new WelcomeWindow(
                 delegate { CloseWelcome(); Capture(); },
-                delegate { CloseWelcome(); Import(); });
+                delegate { CloseWelcome(); Import(); },
+                guideMode);
             welcome.Closed += delegate {
                 welcome = null;
                 if (closing) return;
@@ -553,10 +631,11 @@ namespace ShaiTu {
             if (timer != null) timer.Stop(); if (watcher != null) watcher.Dispose();
             if (snipaste != null) snipaste.Dispose();
             if (edgeHandle != null) edgeHandle.Stop();
+            CloseTrayPopover();
             if (workbench != null) { WorkbenchWindow window = workbench; workbench = null; window.Close(); }
             if (welcome != null) { WelcomeWindow window = welcome; welcome = null; window.Close(); }
             if (line != null) { line.Cleanup(); line.Close(); }
-            if (tray != null) { var icon = tray.Icon; tray.Visible = false; tray.Dispose(); if (icon != null) icon.Dispose(); } if (menu != null) menu.Dispose();
+            if (tray != null) { var icon = tray.Icon; tray.Visible = false; tray.Dispose(); if (icon != null) icon.Dispose(); }
         }
     }
 }

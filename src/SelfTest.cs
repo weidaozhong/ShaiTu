@@ -374,20 +374,27 @@ namespace ShaiTu {
                 var insideDrop = new System.Drawing.Point(bounds.Left + bounds.Width / 2, bounds.Top + 30);
                 var outsideDrop = new System.Drawing.Point(bounds.Left + bounds.Width / 2, bounds.Bottom + 50);
                 Photo draggedPhoto = visualStore.Items[0];
+                int saveAsCalls = 0;
+                Photo lastSavedPhoto = null;
+                window.SaveAsRequested += delegate(Photo target) { saveAsCalls++; lastSavedPhoto = target; };
                 window.FinishPhotoDrag(draggedPhoto, DragDropEffects.None, true, false, outsideDrop);
                 window.FinishPhotoDrag(draggedPhoto, DragDropEffects.None, false, false, outsideDrop);
-                Check(visualStore.Items.Count == 3 && File.Exists(draggedPhoto.File), "Esc cancellation and a drag without mouse release retain the photo and cache");
+                Check(visualStore.Items.Count == 3 && File.Exists(draggedPhoto.File) && saveAsCalls == 0, "Esc cancellation and a drag without mouse release retain the photo without prompting save-as");
                 visualStore.Swap(visualStore.Items[0], visualStore.Items[1]);
                 window.FinishPhotoDrag(draggedPhoto, DragDropEffects.Link, false, true, insideDrop);
-                Check(visualStore.Items.Count == 3 && File.Exists(draggedPhoto.File), "Swapping photos within the rope does not delete either snapshot");
+                Check(visualStore.Items.Count == 3 && File.Exists(draggedPhoto.File) && saveAsCalls == 0, "Swapping photos within the rope does not delete or export either snapshot");
                 window.FinishPhotoDrag(draggedPhoto, DragDropEffects.Copy, false, true, outsideDrop);
-                Check(visualStore.Items.Count == 2 && !File.Exists(draggedPhoto.File) && new Store(visualStore.Root).Items.Count == 2,
-                    "Releasing an externally copied photo outside the rope removes its cache and persists the removal");
-                draggedPhoto = visualStore.Items[0];
+                Check(visualStore.Items.Count == 3 && File.Exists(draggedPhoto.File) && saveAsCalls == 1 && lastSavedPhoto == draggedPhoto,
+                    "Releasing a photo outside the rope triggers custom Save-As dialog while retaining the snapshot");
                 window.FinishPhotoDrag(draggedPhoto, DragDropEffects.None, false, true, outsideDrop);
-                Check(visualStore.Items.Count == 1 && !File.Exists(draggedPhoto.File), "Dropping outside onto an area with no accepting target also cleans the snapshot");
+                Check(visualStore.Items.Count == 3 && File.Exists(draggedPhoto.File) && saveAsCalls == 2,
+                    "Dropping outside without an external target also triggers Save-As and preserves the photo until explicitly removed");
                 foreach (var sample in samples) visualStore.ImportImage(sample);
                 Render(window, 1280, Path.Combine(output, "line-preview.png"));
+                Render(window, 1280, Path.Combine(output, "line-dark-preview.png"), false, true);
+                window.ShowDragGuide("松手选择保存位置另存该图片");
+                Render(window, 1280, Path.Combine(output, "drag-guide-preview.png"), false, true);
+                window.HideDragGuide();
                 window.Toast("✓ 已复制"); Render(window, 1280, Path.Combine(output, "copy-toast-preview.png"), false);
                 var toast = (System.Windows.Controls.Border)window.Surface.Children[window.Surface.Children.Count - 1];
                 Check(System.Windows.Controls.Canvas.GetTop(toast) + toast.DesiredSize.Height + 16 <= window.Height,
@@ -479,13 +486,16 @@ namespace ShaiTu {
             timer.Tick += delegate { if (ready() || (DateTime.UtcNow - start).TotalMilliseconds > milliseconds) { timer.Stop(); frame.Continue = false; } };
             timer.Start(); Dispatcher.PushFrame(frame);
         }
-        static void Render(LineWindow window, double width, string file, bool rebuild = true) {
+        static void Render(LineWindow window, double width, string file, bool rebuild = true, bool darkWallpaper = false) {
             window.Width = width; if (rebuild) window.Rebuild(false);
             window.Surface.Width = width; window.Surface.Height = 250;
             window.Surface.Measure(new Size(width, 250)); window.Surface.Arrange(new Rect(0, 0, width, 250)); window.Surface.UpdateLayout();
             var visual = new DrawingVisual();
             using (var dc = visual.RenderOpen()) {
-                dc.DrawRectangle(new LinearGradientBrush(Color.FromRgb(221, 230, 237), Color.FromRgb(238, 225, 212), new Point(0, 0), new Point(1, 1)), null, new Rect(0, 0, width, 250));
+                Brush bg = darkWallpaper
+                    ? (Brush)new LinearGradientBrush(Color.FromRgb(56, 60, 67), Color.FromRgb(42, 46, 52), new Point(0, 0), new Point(1, 1))
+                    : new LinearGradientBrush(Color.FromRgb(221, 230, 237), Color.FromRgb(238, 225, 212), new Point(0, 0), new Point(1, 1));
+                dc.DrawRectangle(bg, null, new Rect(0, 0, width, 250));
                 dc.DrawRectangle(new VisualBrush(window.Surface) { ViewboxUnits = BrushMappingMode.Absolute,
                     Viewbox = new Rect(0, 0, width, 250), Stretch = Stretch.Fill }, null, new Rect(0, 0, width, 250));
             }

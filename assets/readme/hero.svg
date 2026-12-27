@@ -1,42 +1,109 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="400" viewBox="0 0 1200 400" role="img" aria-labelledby="title desc">
-  <title id="title">晒图 · ShaiTu — 截图随手可取，文字本地识别</title>
-  <desc id="desc">Windows 截图晾衣绳与本地取字工具。暖白背景上，两张示意照片由黄色夹子挂在绳上，呼应截图暂存、随手取用和本地文字识别的用途。</desc>
-  <rect width="1200" height="400" rx="24" fill="#F7F2E8"/>
-  <g id="title-block" font-family="Segoe UI, Source Han Sans SC, Noto Sans CJK SC, Microsoft YaHei, PingFang SC, sans-serif">
-    <text x="64" y="75" font-size="24" font-weight="600" fill="#4F706C">WINDOWS 截图晾衣绳 · 本地取字</text>
-    <text x="59" y="208" font-size="112" font-weight="700" fill="#29323C">晒图</text>
-    <text x="318" y="200" font-size="32" font-weight="600" fill="#4F706C">ShaiTu</text>
-    <text x="64" y="296" font-size="52" font-weight="600" fill="#29323C">让截图随手可取</text>
-    <text x="66" y="349" font-size="22" fill="#59636A">Snipaste 钉图 · 本地取字 · 桌面随取</text>
-    <text x="66" y="379" font-size="16" fill="#7A858B">本地识别 · 图片不上传 · 解压即用</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="380" viewBox="0 0 1200 380" role="img" aria-labelledby="title desc">
+  <title id="title">晒图 · ShaiTu — Windows 截图晾衣绳与本地离线取字</title>
+  <desc id="desc">晒图 ShaiTu 仓库封面：暖白纸面底色上，左侧展示项目名称与核心价值，右侧以冷银细钢丝晾衣绳与青黛、陶土、灰蓝三枚莫兰迪哑光木夹挂起三张示意相纸，呼应桌面暂存截图、本地离线取字与随手另存。</desc>
+
+  <defs>
+    <linearGradient id="bg-paper" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FAF8F4"/>
+      <stop offset="100%" stop-color="#F2ECE1"/>
+    </linearGradient>
+    <linearGradient id="rope-steel" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#5B656B" stop-opacity="0.25"/>
+      <stop offset="12%" stop-color="#485258" stop-opacity="0.92"/>
+      <stop offset="88%" stop-color="#485258" stop-opacity="0.92"/>
+      <stop offset="100%" stop-color="#5B656B" stop-opacity="0.25"/>
+    </linearGradient>
+    <linearGradient id="sky-warm" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#F2BB76"/>
+      <stop offset="100%" stop-color="#FCE5B9"/>
+    </linearGradient>
+    <linearGradient id="pin-teal" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#4E7C74"/>
+      <stop offset="35%" stop-color="#74A39B"/>
+      <stop offset="100%" stop-color="#3E6861"/>
+    </linearGradient>
+    <linearGradient id="pin-terra" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#BE7969"/>
+      <stop offset="35%" stop-color="#DC9C8C"/>
+      <stop offset="100%" stop-color="#A66051"/>
+    </linearGradient>
+    <linearGradient id="pin-slate" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#6B879C"/>
+      <stop offset="35%" stop-color="#90AABB"/>
+      <stop offset="100%" stop-color="#546E83"/>
+    </linearGradient>
+  </defs>
+
+  <!-- 暖白纸面底板 + 细暖描边，兼容 GitHub 浅色与深色页面 -->
+  <rect x="1" y="1" width="1198" height="378" rx="24" fill="url(#bg-paper)" stroke="#DCD5C9" stroke-width="1.5"/>
+
+  <!-- 左侧标题与核心价值 -->
+  <g id="title-block" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, PingFang SC, Microsoft YaHei UI, sans-serif">
+    <rect x="64" y="48" width="318" height="36" rx="18" fill="#ECF4F2" stroke="#CBE0DC" stroke-width="1"/>
+    <circle cx="85" cy="66" r="4.5" fill="#2C5953"/>
+    <text x="100" y="72.5" font-size="18" font-weight="600" fill="#26524C">Windows 截图晾衣绳 · 本地取字</text>
+
+    <text x="60" y="176" font-size="94" font-weight="700" fill="#1E2422">晒图</text>
+    <text x="268" y="170" font-size="32" font-weight="600" fill="#2C5953" font-family="Segoe UI, -apple-system, sans-serif">ShaiTu</text>
+
+    <text x="64" y="242" font-size="34" font-weight="600" fill="#1E2422">把截图挂在桌面，随手复制取字</text>
+
+    <text x="64" y="294" font-size="20" fill="#555D5A">Snipaste 钉图 · 系统截图 · 校对取字 · 拖出另存</text>
+    <text x="64" y="330" font-size="18" fill="#838985">Windows 10 / 11 便携版 · 全程本机离线，不上传图片</text>
   </g>
-  <g id="clothesline" fill="none" stroke="#4F706C" stroke-width="4" stroke-linecap="round">
-    <path d="M616 73 Q900 151 1167 81"/>
-    <circle cx="617" cy="73" r="5" fill="#4F706C" stroke="none"/>
-    <circle cx="1167" cy="81" r="5" fill="#4F706C" stroke="none"/>
-  </g>
-  <g id="landscape-photo" transform="translate(665 109) rotate(-6 94 96)">
-    <rect x="3" y="7" width="190" height="210" rx="14" fill="#29323C" opacity="0.08"/>
-    <rect width="190" height="210" rx="14" fill="#FFFFFF"/>
-    <rect x="12" y="13" width="166" height="168" rx="4" fill="#80BBD1"/>
-    <circle cx="133" cy="55" r="21" fill="#F7F2E8"/>
-    <path d="M12 156 L58 91 Q64 83 70 92 L112 156 Z" fill="#4F706C"/>
-    <path d="M66 181 L122 122 Q129 115 136 123 L178 170 L178 181 Z" fill="#29323C" opacity="0.70"/>
-    <rect x="79" y="-22" width="26" height="54" rx="8" fill="#F4C862" stroke="#29323C" stroke-width="3"/>
-    <path d="M88 -8 V17" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" opacity="0.65"/>
-  </g>
-  <g id="notes-photo" transform="translate(919 120) rotate(6 92 86)">
-    <rect x="3" y="7" width="184" height="182" rx="14" fill="#29323C" opacity="0.08"/>
-    <rect width="184" height="182" rx="14" fill="#FFFFFF"/>
-    <rect x="12" y="13" width="160" height="140" rx="4" fill="#E3EBE8"/>
-    <rect x="28" y="35" width="86" height="10" rx="5" fill="#4F706C"/>
-    <g fill="#4F706C" opacity="0.30">
-      <rect x="28" y="66" width="126" height="6" rx="3"/>
-      <rect x="28" y="83" width="111" height="6" rx="3"/>
-      <rect x="28" y="100" width="122" height="6" rx="3"/>
-      <rect x="28" y="117" width="79" height="6" rx="3"/>
+
+  <!-- 右侧项目原生视觉：冷银细钢丝晾衣绳 + 三张相纸与多色哑光木夹 -->
+  <g id="clothesline-stage">
+    <!-- 冷银细钢丝绳 -->
+    <path d="M606 78 Q896 140 1168 72" fill="none" stroke="#1E2422" stroke-opacity="0.10" stroke-width="4" stroke-linecap="round" transform="translate(0 2.5)"/>
+    <path d="M606 78 Q896 140 1168 72" fill="none" stroke="url(#rope-steel)" stroke-width="2.4" stroke-linecap="round"/>
+    <path d="M606 77 Q896 139 1168 71" fill="none" stroke="#FFFFFF" stroke-opacity="0.65" stroke-width="1" stroke-linecap="round"/>
+
+    <!-- 左相纸：晴山日落风景（青黛苔绿木夹） -->
+    <g id="card-landscape" transform="translate(636 116) rotate(-5 90 88)">
+      <rect x="4" y="9" width="176" height="162" rx="13" fill="#1E2422" opacity="0.10"/>
+      <rect width="176" height="162" rx="13" fill="#FFFFFF" stroke="#DED6C8" stroke-width="1.2"/>
+      <rect x="11" y="11" width="154" height="122" rx="7" fill="url(#sky-warm)"/>
+      <circle cx="122" cy="48" r="18" fill="#FFF9E6"/>
+      <path d="M11 110 Q56 64 102 104 Q134 80 165 98 L165 133 L11 133 Z" fill="#4E7E76"/>
+      <path d="M11 124 Q84 88 165 118 L165 133 L11 133 Z" fill="#2C5953"/>
+      <!-- 微收腰青黛木夹 -->
+      <path d="M80 -22 L96 -22 Q99 -22 99 -18 L98 0 L100 5 L99 28 Q99 32 95 32 L81 32 Q77 32 77 28 L76 5 L78 0 L77 -18 Q77 -22 80 -22 Z" fill="url(#pin-teal)" stroke="#325751" stroke-width="1.2"/>
+      <rect x="80" y="1" width="16" height="4.5" rx="2.2" fill="#B5C0BE" stroke="#53605E" stroke-width="0.9"/>
     </g>
-    <rect x="77" y="-23" width="26" height="54" rx="8" fill="#F4C862" stroke="#29323C" stroke-width="3"/>
-    <path d="M86 -9 V16" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" opacity="0.65"/>
+
+    <!-- 中相纸：平滑连贯选字高亮示意（陶土雾红木夹） -->
+    <g id="card-ocr" transform="translate(822 134) rotate(2.5 88 84)">
+      <rect x="4" y="9" width="176" height="160" rx="13" fill="#1E2422" opacity="0.10"/>
+      <rect width="176" height="160" rx="13" fill="#FFFFFF" stroke="#DED6C8" stroke-width="1.2"/>
+      <rect x="11" y="11" width="154" height="120" rx="7" fill="#FAF8F4" stroke="#EBE5DB" stroke-width="1"/>
+      <rect x="11" y="11" width="154" height="22" rx="6" fill="#263B4D"/>
+      <!-- 模拟 Live Text 平滑选中高亮带 -->
+      <rect x="24" y="47" width="96" height="18" rx="4" fill="#2B6CB0" opacity="0.28"/>
+      <rect x="27" y="53" width="88" height="6" rx="3" fill="#233747"/>
+      <rect x="24" y="72" width="124" height="14" rx="4" fill="#2B6CB0" opacity="0.28"/>
+      <rect x="27" y="77" width="116" height="5" rx="2.5" fill="#465D70"/>
+      <rect x="24" y="97" width="110" height="5" rx="2.5" fill="#D4DCE0"/>
+      <rect x="24" y="110" width="84" height="5" rx="2.5" fill="#DCE3E6"/>
+      <!-- 微收腰陶土木夹 -->
+      <path d="M80 -22 L96 -22 Q99 -22 99 -18 L98 0 L100 5 L99 28 Q99 32 95 32 L81 32 Q77 32 77 28 L76 5 L78 0 L77 -18 Q77 -22 80 -22 Z" fill="url(#pin-terra)" stroke="#8B4C3F" stroke-width="1.2"/>
+      <rect x="80" y="1" width="16" height="4.5" rx="2.2" fill="#B5C0BE" stroke="#53605E" stroke-width="0.9"/>
+    </g>
+
+    <!-- 右相纸：深色图表截图（雾霭灰蓝木夹） -->
+    <g id="card-chart" transform="translate(1006 106) rotate(5.5 76 74)">
+      <rect x="4" y="9" width="156" height="148" rx="13" fill="#1E2422" opacity="0.10"/>
+      <rect width="156" height="148" rx="13" fill="#FFFFFF" stroke="#DED6C8" stroke-width="1.2"/>
+      <rect x="10" y="10" width="136" height="112" rx="7" fill="#252C38"/>
+      <rect x="22" y="78" width="14" height="32" rx="3" fill="#5A8191"/>
+      <rect x="43" y="62" width="14" height="48" rx="3" fill="#5A8191"/>
+      <rect x="64" y="48" width="14" height="62" rx="3" fill="#5A8191"/>
+      <rect x="85" y="38" width="14" height="72" rx="3" fill="#739AA9"/>
+      <rect x="106" y="72" width="14" height="38" rx="3" fill="#E6A65C"/>
+      <rect x="125" y="58" width="11" height="52" rx="3" fill="#5A8191"/>
+      <!-- 微收腰雾霭灰蓝木夹 -->
+      <path d="M70 -22 L86 -22 Q89 -22 89 -18 L88 0 L90 5 L89 28 Q89 32 85 32 L71 32 Q67 32 67 28 L66 5 L68 0 L67 -18 Q67 -22 70 -22 Z" fill="url(#pin-slate)" stroke="#486074" stroke-width="1.2"/>
+      <rect x="70" y="1" width="16" height="4.5" rx="2.2" fill="#B5C0BE" stroke="#53605E" stroke-width="0.9"/>
+    </g>
   </g>
 </svg>
