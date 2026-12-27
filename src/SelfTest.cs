@@ -450,6 +450,11 @@ namespace ShaiTu {
                 UpdateManager.ExtractSafePackage(testZip, extractDir);
                 Check(File.Exists(Path.Combine(extractDir, "ShaiTu.exe")) && !File.Exists(Path.Combine(sandbox, "evil.dll")) && !File.Exists(Path.Combine(extractDir, "extra.bat")),
                     "Update package extraction enforces allowlist and blocks path traversal");
+                string trayTip = Program.BuildTrayTooltip("1.2.0");
+                string trayUpdateTip = Program.BuildTrayTooltip("1.2.0", new UpdateStatusSnapshot { Phase = UpdatePhase.Available, LatestVersion = "1.3.0" });
+                string trayLongTip = Program.BuildTrayTooltip(new string('9', 80));
+                Check(trayTip == "晒图 · ShareTo v1.2.0" && trayUpdateTip == "晒图 · ShareTo v1.2.0 (有新版 v1.3.0)" && trayLongTip.Length <= 63,
+                    "Tray icon tooltip carries ShareTo alias, current version, update hint, and stays within 63-char limit");
                 results.Add("All " + results.Count + " checks passed. Native clipboard delivery, Explorer drop, tray, fullscreen and physical mixed-DPI monitors require interactive verification.");
             } catch (Exception ex) { results.Add(ex.ToString()); exit = 1; }
             File.WriteAllLines(Path.Combine(output, "test-results.txt"), results, System.Text.Encoding.UTF8);

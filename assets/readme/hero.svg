@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="380" viewBox="0 0 1200 380" role="img" aria-labelledby="title desc">
-  <title id="title">晒图 · ShaiTu — Windows 截图晾衣绳与本地离线取字</title>
-  <desc id="desc">晒图 ShaiTu 仓库封面：暖白纸面底色上，左侧展示项目名称与核心价值，右侧以冷银细钢丝晾衣绳与青黛、陶土、灰蓝三枚莫兰迪哑光木夹挂起三张示意相纸，呼应桌面暂存截图、本地离线取字与随手另存。</desc>
+  <title id="title">晒图 · ShareTo — Windows 截图晾衣绳与本地离线取字</title>
+  <desc id="desc">晒图 ShareTo 仓库封面：暖白纸面底色上，左侧展示晴山日光品牌图标、项目名称与核心价值，右侧以冷银细钢丝晾衣绳与青黛、陶土、灰蓝三枚莫兰迪哑光木夹挂起三张示意相纸，呼应桌面暂存截图、本地离线取字与随手另存。</desc>
 
   <defs>
     <linearGradient id="bg-paper" x1="0" y1="0" x2="1" y2="1">
@@ -12,6 +12,12 @@
       <stop offset="12%" stop-color="#485258" stop-opacity="0.92"/>
       <stop offset="88%" stop-color="#485258" stop-opacity="0.92"/>
       <stop offset="100%" stop-color="#5B656B" stop-opacity="0.25"/>
+    </linearGradient>
+    <linearGradient id="logo-wood" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#C9832B"/>
+      <stop offset="38%" stop-color="#F5CF86"/>
+      <stop offset="72%" stop-color="#D79035"/>
+      <stop offset="100%" stop-color="#AE691A"/>
     </linearGradient>
     <linearGradient id="sky-warm" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0%" stop-color="#F2BB76"/>
@@ -32,24 +38,50 @@
       <stop offset="35%" stop-color="#90AABB"/>
       <stop offset="100%" stop-color="#546E83"/>
     </linearGradient>
+    <clipPath id="logo-photo-clip">
+      <rect x="17" y="30" width="50" height="39" rx="5"/>
+    </clipPath>
   </defs>
 
   <!-- 暖白纸面底板 + 细暖描边，兼容 GitHub 浅色与深色页面 -->
   <rect x="1" y="1" width="1198" height="378" rx="24" fill="url(#bg-paper)" stroke="#DCD5C9" stroke-width="1.5"/>
 
-  <!-- 左侧标题与核心价值 -->
+  <!-- 左侧品牌图标、标题与核心价值 -->
   <g id="title-block" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, PingFang SC, Microsoft YaHei UI, sans-serif">
-    <rect x="64" y="48" width="318" height="36" rx="18" fill="#ECF4F2" stroke="#CBE0DC" stroke-width="1"/>
-    <circle cx="85" cy="66" r="4.5" fill="#2C5953"/>
-    <text x="100" y="72.5" font-size="18" font-weight="600" fill="#26524C">Windows 截图晾衣绳 · 本地取字</text>
+    <rect x="60" y="44" width="322" height="36" rx="18" fill="#ECF4F2" stroke="#CBE0DC" stroke-width="1"/>
+    <circle cx="81" cy="62" r="4.5" fill="#2C5953"/>
+    <text x="96" y="68.5" font-size="18" font-weight="600" fill="#26524C">Windows 截图晾衣绳 · 本地取字</text>
 
-    <text x="60" y="176" font-size="94" font-weight="700" fill="#1E2422">晒图</text>
-    <text x="268" y="170" font-size="32" font-weight="600" fill="#2C5953" font-family="Segoe UI, -apple-system, sans-serif">ShaiTu</text>
+    <!-- 晴山日光原生矢量品牌图标（与 app-icon.png 保持一致） -->
+    <g id="brand-logo" transform="translate(60 104)">
+      <rect x="1" y="1" width="82" height="82" rx="20" fill="#F8F3EA" stroke="#B4A694" stroke-width="2.5"/>
+      <rect x="3.5" y="3.5" width="77" height="77" rx="17.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.72" stroke-width="1.2"/>
+      <!-- 顶部细晾衣绳 -->
+      <path d="M7 19 Q42 26 77 19" fill="none" stroke="#2F4D4A" stroke-width="3.2" stroke-linecap="round"/>
+      <!-- 微倾白色相纸与晴山风景 -->
+      <g transform="rotate(-4 42 50)">
+        <rect x="13" y="25" width="58" height="50" rx="8" fill="#D5CEC3" opacity="0.55" transform="translate(1.5 2)"/>
+        <rect x="13" y="25" width="58" height="50" rx="8" fill="#FFFFFF" stroke="#D7D0C5" stroke-width="1.4"/>
+        <g clip-path="url(#logo-photo-clip)">
+          <rect x="17" y="30" width="50" height="39" fill="#F9CE93"/>
+          <circle cx="53" cy="43" r="6.8" fill="#FFFBE8"/>
+          <path d="M15 58 Q30 45 48 56 Q58 49 69 54 L69 70 L15 70 Z" fill="#46766F"/>
+          <path d="M15 62 Q40 50 69 60 L69 70 L15 70 Z" fill="#27514B"/>
+        </g>
+      </g>
+      <!-- 中央立体暖木衣夹 -->
+      <rect x="35.5" y="9" width="13.5" height="25.5" rx="5.5" fill="#1E2422" opacity="0.14" transform="translate(0 1.5)"/>
+      <rect x="35.5" y="9" width="13.5" height="25.5" rx="5.5" fill="url(#logo-wood)" stroke="#7F4A10" stroke-width="1.6"/>
+      <rect x="38.2" y="18.8" width="8.1" height="3.2" rx="1.6" fill="#4B5958"/>
+    </g>
 
-    <text x="64" y="242" font-size="34" font-weight="600" fill="#1E2422">把截图挂在桌面，随手复制取字</text>
+    <text x="162" y="174" font-size="82" font-weight="700" fill="#1E2422">晒图</text>
+    <text x="342" y="170" font-size="34" font-weight="600" fill="#2C5953" font-family="Segoe UI, -apple-system, sans-serif">ShareTo</text>
 
-    <text x="64" y="294" font-size="20" fill="#555D5A">Snipaste 钉图 · 系统截图 · 校对取字 · 拖出另存</text>
-    <text x="64" y="330" font-size="18" fill="#838985">Windows 10 / 11 便携版 · 全程本机离线，不上传图片</text>
+    <text x="60" y="246" font-size="32" font-weight="600" fill="#1E2422">把截图挂在桌面，随手复制取字</text>
+
+    <text x="60" y="296" font-size="20" fill="#555D5A">Snipaste 钉图 · 系统截图 · 校对取字 · 拖出另存</text>
+    <text x="60" y="330" font-size="18" fill="#838985">Windows 10 / 11 便携版 · 全程本机离线，不上传图片</text>
   </g>
 
   <!-- 右侧项目原生视觉：冷银细钢丝晾衣绳 + 三张相纸与多色哑光木夹 -->

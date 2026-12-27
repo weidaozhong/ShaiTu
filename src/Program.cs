@@ -9,9 +9,11 @@ using System.Windows.Threading;
 using Microsoft.Win32;
 using Forms = System.Windows.Forms;
 
-[assembly: System.Reflection.AssemblyTitle("晒图 · ShaiTu")]
+[assembly: System.Reflection.AssemblyTitle("晒图 · ShareTo")]
 [assembly: System.Reflection.AssemblyVersion("1.1.0.0")]
+[assembly: System.Reflection.AssemblyCopyright("Copyright © 2026 weidaozhong · https://github.com/weidaozhong/ShaiTu")]
 [assembly: System.Reflection.AssemblyMetadata("License", "Apache-2.0")]
+[assembly: System.Reflection.AssemblyMetadata("RepositoryUrl", "https://github.com/weidaozhong/ShaiTu")]
 
 namespace ShaiTu {
     public sealed class Program {
@@ -86,7 +88,7 @@ namespace ShaiTu {
                 if (closing || line.Busy || line.Dragging || store.Items.Count == 0 || Native.IsFullscreen(screen)) return;
                 ToggleFromHandle(screen);
             };
-            tray = new Forms.NotifyIcon { Text = "晒图 · 截图随手可取", Icon = AppIcons.CreateTrayIcon(), Visible = true };
+            tray = new Forms.NotifyIcon { Text = BuildTrayTooltip(CurrentVersion()), Icon = AppIcons.CreateTrayIcon(), Visible = true };
             tray.MouseUp += OnTrayMouseUp;
             tray.DoubleClick += delegate { CloseTrayPopover(); Show(); };
             updater = new UpdateManager(CurrentVersion(), Forms.Application.ExecutablePath, Error);
@@ -412,14 +414,26 @@ namespace ShaiTu {
             return v == null ? "1.1.0" : (v.Major + "." + v.Minor + "." + v.Build);
         }
 
+        /// <summary>
+        /// 构造任务栏托盘图标悬停提示，始终携带当前版本号并在有更新时补充新版本提示，
+        /// 同时严格遵守 Windows NotifyIcon.Text 最多 63 个字符的长度限制。
+        /// </summary>
+        internal static string BuildTrayTooltip(string currentVersion, UpdateStatusSnapshot status = null) {
+            string ver = String.IsNullOrWhiteSpace(currentVersion) ? "1.1.0" : currentVersion.Trim().TrimStart('v', 'V');
+            string text = "晒图 · ShareTo v" + ver;
+            if (status != null && status.HasUpdate && !String.IsNullOrWhiteSpace(status.LatestVersion)) {
+                string latest = status.LatestVersion.Trim().TrimStart('v', 'V');
+                text = text + " (有新版 v" + latest + ")";
+            }
+            return text.Length <= 63 ? text : text.Substring(0, 63);
+        }
+
         void OnUpdateStatusChanged(UpdateStatusSnapshot status) {
             if (closing || app == null || app.Dispatcher.HasShutdownStarted) return;
             app.Dispatcher.BeginInvoke(new Action(delegate {
                 if (closing) return;
                 if (tray != null && status != null) {
-                    tray.Text = status.HasUpdate
-                        ? ("晒图 · 发现新版本 v" + status.LatestVersion)
-                        : "晒图 · 截图随手可取";
+                    tray.Text = BuildTrayTooltip(CurrentVersion(), status);
                 }
                 if (trayPopover != null) trayPopover.NotifyUpdateChanged(status);
             }));
@@ -576,9 +590,16 @@ namespace ShaiTu {
                 var img = new System.Windows.Controls.Image { Source = AppIcons.WindowIcon, Width = 56, Height = 56, Margin = new Thickness(0, 0, 0, 12) };
                 System.Windows.Media.RenderOptions.SetBitmapScalingMode(img, System.Windows.Media.BitmapScalingMode.HighQuality);
                 stack.Children.Add(img);
-                stack.Children.Add(new System.Windows.Controls.TextBlock { Text = "晒图 · ShaiTu", FontSize = 17, FontWeight = FontWeights.SemiBold, Foreground = UiTheme.InkPrimary, HorizontalAlignment = HorizontalAlignment.Center });
+                stack.Children.Add(new System.Windows.Controls.TextBlock { Text = "晒图 · ShareTo", FontSize = 17, FontWeight = FontWeights.SemiBold, Foreground = UiTheme.InkPrimary, HorizontalAlignment = HorizontalAlignment.Center });
                 stack.Children.Add(new System.Windows.Controls.TextBlock { Text = "版本 " + CurrentVersion() + " · 桌面截图晾衣绳与本机离线取字", FontSize = 12, Foreground = UiTheme.InkSecondary, Margin = new Thickness(0, 5, 0, 0), HorizontalAlignment = HorizontalAlignment.Center });
-                stack.Children.Add(new System.Windows.Controls.TextBlock { Text = "Apache License 2.0", FontSize = 11, Foreground = UiTheme.InkMuted, Margin = new Thickness(0, 4, 0, 16), HorizontalAlignment = HorizontalAlignment.Center });
+                stack.Children.Add(new System.Windows.Controls.TextBlock { Text = "Apache License 2.0 · Copyright © 2026 weidaozhong", FontSize = 11, Foreground = UiTheme.InkMuted, Margin = new Thickness(0, 4, 0, 2), HorizontalAlignment = HorizontalAlignment.Center });
+                var repoLink = new System.Windows.Controls.TextBlock { Text = "github.com/weidaozhong/ShaiTu", FontSize = 11, Foreground = UiTheme.TealInk, Margin = new Thickness(0, 0, 0, 16), HorizontalAlignment = HorizontalAlignment.Center, Cursor = System.Windows.Input.Cursors.Hand };
+                repoLink.MouseLeftButtonDown += delegate(object s, System.Windows.Input.MouseButtonEventArgs ev) {
+                    ev.Handled = true;
+                    try { Process.Start(new ProcessStartInfo("https://github.com/weidaozhong/ShaiTu") { UseShellExecute = true }); }
+                    catch (Exception ex) { store.Log(ex); }
+                };
+                stack.Children.Add(repoLink);
                 var ok = UiTheme.CreateButton("知道了", UiTheme.ButtonKind.Primary, delegate { about.Close(); }, null, 9, new Thickness(24, 7, 24, 7));
                 stack.Children.Add(ok);
                 card.MouseLeftButtonDown += delegate(object s, System.Windows.Input.MouseButtonEventArgs ev) {

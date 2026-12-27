@@ -62,7 +62,7 @@ namespace ShaiTu {
 
         public LineWindow(Store state, Action<Exception> onError, bool test) {
             store = state; error = onError; testMode = test;
-            Title = "晒图 · ShaiTu"; Icon = AppIcons.WindowIcon; Width = 1280; Height = 250;
+            Title = "晒图 · ShareTo"; Icon = AppIcons.WindowIcon; Width = 1280; Height = 250;
             WindowStyle = WindowStyle.None; ResizeMode = ResizeMode.NoResize; AllowsTransparency = true;
             Background = Brushes.Transparent; ShowInTaskbar = false; ShowActivated = false; Topmost = true;
             FontFamily = UiTheme.FontUi;

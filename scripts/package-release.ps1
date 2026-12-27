@@ -39,7 +39,7 @@ try {
     $taskEntry = $taskZip.CreateEntry('START-HERE.txt')
     $taskWriter = [IO.StreamWriter]::new($taskEntry.Open(), [Text.UTF8Encoding]::new($true))
     try {
-        $taskWriter.WriteLine('ShaiTu ' + $Version)
+        $taskWriter.WriteLine('ShareTo (ShaiTu) ' + $Version)
         $taskWriter.WriteLine('License: Apache License 2.0. See LICENSE.txt, NOTICE.txt and THIRD-PARTY-NOTICES.txt.')
         $taskWriter.WriteLine('Requirements: 64-bit Windows 10 1903+ / Windows 11, .NET Framework 4.8. Snipaste is optional.')
         $taskWriter.WriteLine('Extract the entire ZIP to a permanent folder, then run ShaiTu.exe. Keep ShaiTu.exe.config beside it.')
