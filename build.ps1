@@ -41,7 +41,7 @@ $iconWriter.Dispose(); $iconStream.Dispose()
 $framework = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319'
 $compiler = Join-Path $framework 'csc.exe'
 if (!(Test-Path -LiteralPath $compiler)) { throw 'Windows .NET Framework 4.8 (64-bit) is required.' }
-$refs = @('System.dll','System.Core.dll','System.Xaml.dll','System.Drawing.dll','System.Windows.Forms.dll','System.Runtime.Serialization.dll','System.Runtime.dll','System.Runtime.WindowsRuntime.dll','WPF\WindowsBase.dll','WPF\PresentationCore.dll','WPF\PresentationFramework.dll')
+$refs = @('System.dll','System.Core.dll','System.Xaml.dll','System.Drawing.dll','System.Windows.Forms.dll','System.Runtime.Serialization.dll','System.IO.Compression.dll','System.IO.Compression.FileSystem.dll','System.Runtime.dll','System.Runtime.WindowsRuntime.dll','WPF\WindowsBase.dll','WPF\PresentationCore.dll','WPF\PresentationFramework.dll')
 # WinRT OCR ships with Windows; reference the OS metadata directly, no Windows SDK required.
 $winmd = Join-Path $env:WINDIR 'System32\WinMetadata'
 if (!(Test-Path -LiteralPath $winmd)) { throw 'Windows 10 1809 or newer is required for text recognition (WinMetadata is missing).' }

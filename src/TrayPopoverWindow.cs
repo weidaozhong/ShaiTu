@@ -27,6 +27,7 @@ namespace ShaiTu {
         public bool ClipboardEnabled;
         public bool StartupEnabled;
         public string WatchFolder;
+        public UpdateStatusSnapshot Update;
     }
 
     /// <summary>
@@ -54,6 +55,10 @@ namespace ShaiTu {
         public Action ShowGuide;
         public Action ShowAbout;
         public Action ExitApp;
+        public Action CheckForUpdates;
+        public Action StartOneClickUpdate;
+        public Action CancelUpdate;
+        public Action<string> OpenManualDownload;
     }
 
     /// <summary>
@@ -71,6 +76,7 @@ namespace ShaiTu {
         TextBlock statusSummary;
         Border statusDot;
         Border advancedCardBorder;
+        Border advancedRedDot;
         TextBlock advancedSubtitle;
         Button clearBtn;
         Button toggleLineCard;
@@ -269,6 +275,31 @@ namespace ShaiTu {
             }
         }
 
+        public void NotifyUpdateChanged(UpdateStatusSnapshot update) {
+            Dispatcher.BeginInvoke(new Action(delegate {
+                if (closing) return;
+                RefreshUpdateBadge(update);
+                if (advancedWindow != null) advancedWindow.ApplyUpdateState(update);
+            }));
+        }
+
+        void RefreshUpdateBadge(UpdateStatusSnapshot update) {
+            bool hasNew = update != null && update.HasUpdate;
+            if (advancedRedDot != null) advancedRedDot.Visibility = hasNew ? Visibility.Visible : Visibility.Collapsed;
+            if (advancedSubtitle != null) {
+                if (hasNew) {
+                    advancedSubtitle.Text = update.Phase == UpdatePhase.Downloading
+                        ? "正在下载 v" + update.LatestVersion + "…"
+                        : "发现新版本 v" + update.LatestVersion;
+                    advancedSubtitle.Foreground = UiTheme.DangerFg;
+                } else {
+                    var state = actions.ReadState();
+                    advancedSubtitle.Text = (state.StartupEnabled ? "自启已开" : "自启关闭") + " · 更新与目录";
+                    advancedSubtitle.Foreground = UiTheme.InkMuted;
+                }
+            }
+        }
+
         internal void RefreshHeaderAndState() {
             var state = actions.ReadState();
             UpdateHeaderStatus(state);
@@ -278,9 +309,7 @@ namespace ShaiTu {
                 toggleLineSub.Text = state.PhotoCount > 0 ? "随手查看或取用" : "当前无暂存截图";
                 toggleLineBadge.Text = CompactKey(state.HotkeyLabel);
             }
-            if (advancedSubtitle != null) {
-                advancedSubtitle.Text = (state.StartupEnabled ? "自启已开" : "自启关闭") + " · 目录与快捷键";
-            }
+            RefreshUpdateBadge(state.Update);
         }
 
         void UpdateHeaderStatus(TrayPopoverState state) {
@@ -416,9 +445,20 @@ namespace ShaiTu {
             advHeadContent.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             advHeadContent.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
-            var slidersIcon = UiTheme.Icon(UiTheme.IconSliders, 13, UiTheme.TealInk, 1.6);
-            slidersIcon.SetValue(FrameworkElement.MarginProperty, new Thickness(0, 0, 8, 0));
-            advHeadContent.Children.Add(slidersIcon);
+            var slidersHost = new Grid { Width = 16, Height = 16, Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
+            slidersHost.Children.Add(UiTheme.Icon(UiTheme.IconSliders, 13, UiTheme.TealInk, 1.6));
+            advancedRedDot = new Border {
+                Width = 7, Height = 7, CornerRadius = new CornerRadius(3.5),
+                Background = UiTheme.DangerFg,
+                BorderBrush = UiTheme.SurfaceBg,
+                BorderThickness = new Thickness(1.1),
+                HorizontalAlignment = HorizontalAlignment.Right,
+                VerticalAlignment = VerticalAlignment.Top,
+                Margin = new Thickness(0, -1, -1, 0),
+                Visibility = Visibility.Collapsed
+            };
+            slidersHost.Children.Add(advancedRedDot);
+            advHeadContent.Children.Add(slidersHost);
 
             var advLabel = new TextBlock {
                 Text = "更多设置", FontSize = 12.5, FontWeight = FontWeights.Medium, Foreground = UiTheme.InkPrimary,
@@ -428,12 +468,12 @@ namespace ShaiTu {
             advHeadContent.Children.Add(advLabel);
 
             advancedSubtitle = new TextBlock {
-                Text = (state.StartupEnabled ? "自启已开" : "自启关闭") + " · 目录与快捷键",
                 FontSize = 11, Foreground = UiTheme.InkMuted, VerticalAlignment = VerticalAlignment.Center,
                 Margin = new Thickness(0, 0, 6, 0)
             };
             Grid.SetColumn(advancedSubtitle, 2);
             advHeadContent.Children.Add(advancedSubtitle);
+            RefreshUpdateBadge(state.Update);
 
             var chevron = UiTheme.Icon(UiTheme.IconChevronRight, 11, UiTheme.InkMuted, 1.8);
             chevron.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center);
@@ -629,7 +669,8 @@ namespace ShaiTu {
     }
 
     /// <summary>
-    /// 托盘控制中心的独立右侧子窗口「更多设置」：与主窗保持清晰双窗关系，不把主面板拉长。
+    /// 托盘控制中心的独立右侧系统子窗口「更多设置」：
+    /// 内置内外多线路签名一键更新卡片（含静默红点、实时进度条、静默安装重启与断网手动下载回退），以及启动与目录管理。
     /// </summary>
     public sealed class TrayAdvancedWindow : Window {
         readonly TrayPopoverWindow parent;
@@ -637,11 +678,20 @@ namespace ShaiTu {
         readonly TranslateTransform slideIn = new TranslateTransform();
         readonly bool testMode;
 
+        Border updateCard;
+        Border updateDot;
+        TextBlock updateTitle;
+        TextBlock updatePercent;
+        TextBlock updateDesc;
+        Grid progressTrack;
+        Border progressFill;
+        StackPanel updateActionsRow;
+
         public TrayAdvancedWindow(TrayPopoverWindow ownerPanel, TrayPopoverActions callbacks, bool test) {
             parent = ownerPanel;
             actions = callbacks;
             testMode = test;
-            Title = "晒图 · 更多设置";
+            Title = "晒图 · 系统与更新";
             Icon = AppIcons.WindowIcon;
             WindowStyle = WindowStyle.None;
             ResizeMode = ResizeMode.NoResize;
@@ -649,7 +699,7 @@ namespace ShaiTu {
             Background = Brushes.Transparent;
             ShowInTaskbar = false;
             Topmost = true;
-            Width = 316;
+            Width = 326;
             SizeToContent = SizeToContent.Height;
             FontFamily = UiTheme.FontUi;
             UiTheme.ApplyCrispRendering(this);
@@ -696,8 +746,8 @@ namespace ShaiTu {
             header.Children.Add(iconBadge);
 
             var titleCol = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-            titleCol.Children.Add(new TextBlock { Text = "更多设置", FontSize = 14, FontWeight = FontWeights.SemiBold, Foreground = UiTheme.InkPrimary });
-            titleCol.Children.Add(new TextBlock { Text = "开机启动、快捷键与目录维护", FontSize = 11, Foreground = UiTheme.InkMuted, Margin = new Thickness(0, 1.5, 0, 0) });
+            titleCol.Children.Add(new TextBlock { Text = "系统与更多设置", FontSize = 14, FontWeight = FontWeights.SemiBold, Foreground = UiTheme.InkPrimary });
+            titleCol.Children.Add(new TextBlock { Text = "版本更新、开机启动与目录维护", FontSize = 11, Foreground = UiTheme.InkMuted, Margin = new Thickness(0, 1.5, 0, 0) });
             Grid.SetColumn(titleCol, 1);
             header.Children.Add(titleCol);
 
@@ -705,6 +755,9 @@ namespace ShaiTu {
             Grid.SetColumn(closeBtn, 2);
             header.Children.Add(closeBtn);
             stack.Children.Add(header);
+
+            // 分组零：内外多线路签名一键更新卡片
+            stack.Children.Add(BuildUpdateCard(state.Update));
 
             // 分组一：启动与快捷键
             var group1 = new Border {
@@ -773,6 +826,198 @@ namespace ShaiTu {
 
             foot.Child = maintGrid;
             stack.Children.Add(foot);
+        }
+
+        Border BuildUpdateCard(UpdateStatusSnapshot initial) {
+            var cardStack = new StackPanel();
+
+            var topRow = new Grid();
+            topRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            topRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+            var titleRow = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            updateDot = new Border {
+                Width = 7, Height = 7, CornerRadius = new CornerRadius(3.5),
+                Background = UiTheme.SuccessFg, Margin = new Thickness(0, 0, 7, 0),
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            updateTitle = new TextBlock {
+                FontSize = 12.5, FontWeight = FontWeights.SemiBold, Foreground = UiTheme.InkPrimary,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            titleRow.Children.Add(updateDot);
+            titleRow.Children.Add(updateTitle);
+            topRow.Children.Add(titleRow);
+
+            updatePercent = new TextBlock {
+                FontFamily = UiTheme.FontMono, FontSize = 11, FontWeight = FontWeights.SemiBold,
+                Foreground = UiTheme.TealInk, VerticalAlignment = VerticalAlignment.Center,
+                Visibility = Visibility.Collapsed
+            };
+            Grid.SetColumn(updatePercent, 1);
+            topRow.Children.Add(updatePercent);
+            cardStack.Children.Add(topRow);
+
+            updateDesc = new TextBlock {
+                FontSize = 11, LineHeight = 16.5, Foreground = UiTheme.InkSecondary,
+                TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0)
+            };
+            cardStack.Children.Add(updateDesc);
+
+            // 实时下载与校验进度条
+            progressTrack = new Grid {
+                Height = 6, Margin = new Thickness(0, 8, 0, 2),
+                Visibility = Visibility.Collapsed
+            };
+            progressTrack.Children.Add(new Border {
+                Background = UiTheme.Solid("#E6E0D5"),
+                CornerRadius = new CornerRadius(3)
+            });
+            progressFill = new Border {
+                Background = UiTheme.PrimaryBg,
+                CornerRadius = new CornerRadius(3),
+                HorizontalAlignment = HorizontalAlignment.Left,
+                Width = 0
+            };
+            progressTrack.Children.Add(progressFill);
+            cardStack.Children.Add(progressTrack);
+
+            updateActionsRow = new StackPanel {
+                Orientation = Orientation.Horizontal,
+                Margin = new Thickness(0, 9, 0, 0)
+            };
+            cardStack.Children.Add(updateActionsRow);
+
+            updateCard = new Border {
+                Background = UiTheme.SurfaceBg,
+                BorderBrush = UiTheme.Solid("#E3DDD2"),
+                BorderThickness = new Thickness(1, 1, 1, 1.6),
+                CornerRadius = new CornerRadius(12),
+                Margin = new Thickness(14, 0, 14, 10),
+                Padding = new Thickness(13, 11, 13, 11),
+                Child = cardStack
+            };
+
+            ApplyUpdateState(initial);
+            return updateCard;
+        }
+
+        public void ApplyUpdateState(UpdateStatusSnapshot s) {
+            if (updateCard == null) return;
+            if (s == null) {
+                s = new UpdateStatusSnapshot {
+                    Phase = UpdatePhase.Idle,
+                    CurrentVersion = "1.0.0",
+                    LatestVersion = "1.0.0",
+                    ManualDownloadUrl = UpdateManager.ReleasesPageUrl
+                };
+            }
+
+            updateActionsRow.Children.Clear();
+            updatePercent.Visibility = Visibility.Collapsed;
+            progressTrack.Visibility = Visibility.Collapsed;
+            string manualUrl = String.IsNullOrWhiteSpace(s.ManualDownloadUrl) ? UpdateManager.ReleasesPageUrl : s.ManualDownloadUrl;
+
+            if (s.Phase == UpdatePhase.Available) {
+                updateCard.Background = UiTheme.AccentWoodSoft;
+                updateCard.BorderBrush = UiTheme.AccentWoodBorder;
+                updateDot.Background = UiTheme.DangerFg;
+                updateTitle.Text = "发现新版本 v" + s.LatestVersion;
+                string verifyTag = s.SignatureVerified ? "已验签 · " : "SHA-256 校验 · ";
+                string route = String.IsNullOrWhiteSpace(s.RouteLabel) ? "多线路就绪" : s.RouteLabel;
+                updateDesc.Text = (!String.IsNullOrWhiteSpace(s.ReleaseNotes) ? s.ReleaseNotes + "\n" : "") + verifyTag + route;
+
+                var installBtn = UiTheme.CreateButton("一键更新并重启", UiTheme.ButtonKind.Primary, delegate {
+                    if (actions.StartOneClickUpdate != null) actions.StartOneClickUpdate();
+                }, "通过多线路静默下载、校验并自动重启更新", 8, new Thickness(12, 5.5, 12, 5.5));
+                installBtn.FontSize = 11.5;
+                updateActionsRow.Children.Add(installBtn);
+
+                var manualBtn = UiTheme.CreateButton("手动下载", UiTheme.ButtonKind.Ghost, delegate {
+                    if (actions.OpenManualDownload != null) actions.OpenManualDownload(manualUrl);
+                }, "在浏览器中打开 Release 页面手动下载", 8, new Thickness(9, 5.5, 9, 5.5));
+                manualBtn.FontSize = 11.5;
+                manualBtn.Margin = new Thickness(6, 0, 0, 0);
+                updateActionsRow.Children.Add(manualBtn);
+            } else if (s.Phase == UpdatePhase.Downloading || s.Phase == UpdatePhase.Verifying || s.Phase == UpdatePhase.Installing) {
+                updateCard.Background = UiTheme.TealSoftBg;
+                updateCard.BorderBrush = UiTheme.TealSoftBorder;
+                updateDot.Background = UiTheme.TealInk;
+                updateTitle.Text = s.Phase == UpdatePhase.Downloading
+                    ? "正在下载 v" + s.LatestVersion
+                    : (s.Phase == UpdatePhase.Verifying ? "正在校验签名与哈希" : "准备静默重启…");
+                updateDesc.Text = String.IsNullOrWhiteSpace(s.Message) ? "正在连接多线路加速节点…" : s.Message;
+
+                int pct = (int)Math.Round(Math.Max(0, Math.Min(1, s.Progress)) * 100);
+                updatePercent.Text = pct + "%";
+                updatePercent.Visibility = Visibility.Visible;
+                progressTrack.Visibility = Visibility.Visible;
+                progressFill.Width = Math.Round(240.0 * Math.Max(0.04, Math.Min(1.0, s.Progress)));
+
+                if (s.Phase == UpdatePhase.Downloading) {
+                    var cancelBtn = UiTheme.CreateButton("取消下载", UiTheme.ButtonKind.Secondary, delegate {
+                        if (actions.CancelUpdate != null) actions.CancelUpdate();
+                    }, null, 7, new Thickness(10, 4.5, 10, 4.5));
+                    cancelBtn.FontSize = 11.5;
+                    updateActionsRow.Children.Add(cancelBtn);
+                } else {
+                    updateActionsRow.Children.Add(new TextBlock {
+                        Text = "校验通过后将保留当前截图并自动重启",
+                        FontSize = 11, Foreground = UiTheme.TealInk
+                    });
+                }
+            } else if (s.Phase == UpdatePhase.Error) {
+                updateCard.Background = UiTheme.DangerBg;
+                updateCard.BorderBrush = UiTheme.DangerBorder;
+                updateDot.Background = UiTheme.DangerFg;
+                updateTitle.Text = "检查或更新未完成";
+                updateDesc.Text = String.IsNullOrWhiteSpace(s.Message) ? "网络连接异常，请切换网络或使用手动下载" : s.Message;
+
+                var manualBtn = UiTheme.CreateButton("手动下载", UiTheme.ButtonKind.Primary, delegate {
+                    if (actions.OpenManualDownload != null) actions.OpenManualDownload(manualUrl);
+                }, "在浏览器中打开官方发布页手动下载便携包", 8, new Thickness(12, 5.5, 12, 5.5));
+                manualBtn.FontSize = 11.5;
+                updateActionsRow.Children.Add(manualBtn);
+
+                var retryBtn = UiTheme.CreateButton("重试检查", UiTheme.ButtonKind.Secondary, delegate {
+                    if (actions.CheckForUpdates != null) actions.CheckForUpdates();
+                }, "重新探测内外更新线路", 8, new Thickness(10, 5.5, 10, 5.5));
+                retryBtn.FontSize = 11.5;
+                retryBtn.Margin = new Thickness(7, 0, 0, 0);
+                updateActionsRow.Children.Add(retryBtn);
+            } else if (s.Phase == UpdatePhase.Checking) {
+                updateCard.Background = UiTheme.SurfaceBg;
+                updateCard.BorderBrush = UiTheme.Solid("#E3DDD2");
+                updateDot.Background = UiTheme.AccentWood;
+                updateTitle.Text = "正在检查更新…";
+                updateDesc.Text = "优先探测国内加速线路，失败自动切回 GitHub 官方源";
+
+                var checkingBtn = UiTheme.CreateButton("探测线路中…", UiTheme.ButtonKind.Secondary, null, null, 7, new Thickness(10, 4.5, 10, 4.5));
+                checkingBtn.FontSize = 11.5;
+                checkingBtn.IsEnabled = false;
+                updateActionsRow.Children.Add(checkingBtn);
+            } else {
+                updateCard.Background = UiTheme.SurfaceBg;
+                updateCard.BorderBrush = UiTheme.Solid("#E3DDD2");
+                updateDot.Background = UiTheme.SuccessFg;
+                updateTitle.Text = s.Phase == UpdatePhase.UpToDate ? "已是最新版本 v" + s.CurrentVersion : "软件更新 · v" + s.CurrentVersion;
+                updateDesc.Text = s.Phase == UpdatePhase.UpToDate && !String.IsNullOrWhiteSpace(s.RouteLabel)
+                    ? "已通过 " + s.RouteLabel + " 核对，支持签名与 SHA-256 校验"
+                    : "内外多线路自动择优，支持校验后静默更新重启";
+
+                var checkBtn = UiTheme.CreateButton("检查更新", UiTheme.ButtonKind.Secondary, delegate {
+                    if (actions.CheckForUpdates != null) actions.CheckForUpdates();
+                }, "立即探测内外线路检查新版本", 7, new Thickness(11, 5, 11, 5));
+                checkBtn.FontSize = 11.5;
+                updateActionsRow.Children.Add(checkBtn);
+
+                var manualBtn = UiTheme.CreateButton("手动下载", UiTheme.ButtonKind.Ghost, delegate {
+                    if (actions.OpenManualDownload != null) actions.OpenManualDownload(manualUrl);
+                }, "打开 GitHub Releases 发布页", 7, new Thickness(9, 5, 9, 5));
+                manualBtn.FontSize = 11.5;
+                manualBtn.Margin = new Thickness(6, 0, 0, 0);
+                updateActionsRow.Children.Add(manualBtn);
+            }
         }
     }
 }

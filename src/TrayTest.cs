@@ -7,7 +7,7 @@ using System.Windows.Threading;
 
 namespace ShaiTu {
     /// <summary>
-    /// 离线渲染托盘控制中心主窗及右侧独立「更多设置」子窗，供实图视觉核验。
+    /// 离线渲染托盘控制中心主窗及右侧系统更新子窗（含静默红点、一键更新、实时进度条与断网手动下载回退态）。
     /// </summary>
     public static class TrayTest {
         public static int Run(string output) {
@@ -27,7 +27,14 @@ namespace ShaiTu {
                 SnipasteEnabled = true,
                 ClipboardEnabled = false,
                 StartupEnabled = true,
-                WatchFolder = ""
+                WatchFolder = "",
+                Update = new UpdateStatusSnapshot {
+                    Phase = UpdatePhase.UpToDate,
+                    CurrentVersion = "1.1.0",
+                    LatestVersion = "1.1.0",
+                    RouteLabel = "国内加速线路 1",
+                    ManualDownloadUrl = UpdateManager.ReleasesPageUrl
+                }
             };
             var actions = new TrayPopoverActions { ReadState = delegate { return state; } };
             var window = new TrayPopoverWindow(actions, true) { Topmost = false, Left = 40, Top = 40 };
@@ -44,7 +51,49 @@ namespace ShaiTu {
                     window.Dispatcher.Invoke(new Action(delegate { }), DispatcherPriority.Render);
                     RenderSideBySide(window, window.AdvancedWindow, Path.Combine(output, "tray-popover-sidepanel.png"));
                     int h2 = (int)Math.Ceiling(window.AdvancedWindow.ActualHeight);
-                    File.WriteAllText(Path.Combine(output, "tray-results.txt"), "PASS: tray popover rendered main=" + (int)window.ActualWidth + "x" + h1 + ", sidepanel=" + (int)window.AdvancedWindow.ActualWidth + "x" + h2);
+
+                    // 状态 2：发现新版本 + 主窗静默红点 + 一键更新并重启卡片
+                    state.Update = new UpdateStatusSnapshot {
+                        Phase = UpdatePhase.Available,
+                        CurrentVersion = "1.1.0",
+                        LatestVersion = "1.2.0",
+                        RouteLabel = "国内加速线路 1",
+                        ReleaseNotes = "新增多线路签名一键更新、优化高分屏贴图清晰度。",
+                        SignatureVerified = true,
+                        ManualDownloadUrl = UpdateManager.ReleasesPageUrl
+                    };
+                    window.NotifyUpdateChanged(state.Update);
+                    window.Dispatcher.Invoke(new Action(delegate { }), DispatcherPriority.Render);
+                    RenderSideBySide(window, window.AdvancedWindow, Path.Combine(output, "tray-update-available.png"));
+
+                    // 状态 3：实时下载进度条态
+                    state.Update = new UpdateStatusSnapshot {
+                        Phase = UpdatePhase.Downloading,
+                        CurrentVersion = "1.1.0",
+                        LatestVersion = "1.2.0",
+                        RouteLabel = "国内加速线路 1",
+                        Progress = 0.64,
+                        Message = "国内加速线路 1 · 192 KB / 300 KB",
+                        ManualDownloadUrl = UpdateManager.ReleasesPageUrl
+                    };
+                    window.NotifyUpdateChanged(state.Update);
+                    window.Dispatcher.Invoke(new Action(delegate { }), DispatcherPriority.Render);
+                    Render(window.AdvancedWindow, Path.Combine(output, "tray-update-progress.png"));
+
+                    // 状态 4：断网 / 全线路失败回退「手动下载」态
+                    state.Update = new UpdateStatusSnapshot {
+                        Phase = UpdatePhase.Error,
+                        CurrentVersion = "1.1.0",
+                        LatestVersion = "1.1.0",
+                        OfflineFallback = true,
+                        Message = "全部内外线路连接失败，请检查网络或点击手动下载",
+                        ManualDownloadUrl = UpdateManager.ReleasesPageUrl
+                    };
+                    window.NotifyUpdateChanged(state.Update);
+                    window.Dispatcher.Invoke(new Action(delegate { }), DispatcherPriority.Render);
+                    Render(window.AdvancedWindow, Path.Combine(output, "tray-update-offline.png"));
+
+                    File.WriteAllText(Path.Combine(output, "tray-results.txt"), "PASS: tray popover rendered main=" + (int)window.ActualWidth + "x" + h1 + ", sidepanel=" + (int)window.AdvancedWindow.ActualWidth + "x" + h2 + " + 3 update states");
                 } catch (Exception ex) {
                     File.WriteAllText(Path.Combine(output, "tray-results.txt"), "FAIL: " + ex);
                 }

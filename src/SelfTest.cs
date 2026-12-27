@@ -417,6 +417,39 @@ namespace ShaiTu {
                 frame.Arrange(new Rect(0, 0, 420, editorHeight)); frame.UpdateLayout();
                 var editorBitmap = new RenderTargetBitmap(420, (int)editorHeight, 96, 96, PixelFormats.Pbgra32);
                 editorBitmap.Render(frame); WritePng(editorBitmap, Path.Combine(output, "hotkey-editor-preview.png")); editor.Close();
+                // 内外多线路签名更新引擎自测（版本比较、多线路排序、RSA-2048 真实签名与防篡改、安全白名单解压）
+                Check(UpdateManager.IsNewerVersion("v1.1.0", "1.0.0") && !UpdateManager.IsNewerVersion("1.0.0", "v1.0.0") && !UpdateManager.IsNewerVersion("0.9.9", "1.0.0"),
+                    "Update version comparison normalizes v-prefixes and orders semantic versions");
+                var sampleManifest = new UpdateManifest {
+                    Version = "1.2.0", Tag = "v1.2.0", FileName = "ShaiTu-Windows-v1.2.0-portable.zip",
+                    Size = 512000, Sha256 = new string('a', 64)
+                };
+                var routes = UpdateManager.BuildDownloadRoutes(sampleManifest);
+                Check(routes.Count >= 4 && routes[0].Key.Contains("国内加速") && routes[routes.Count - 1].Key.Contains("GitHub"),
+                    "Download routes prioritize domestic acceleration mirrors and retain direct GitHub fallback");
+                using (var rsa = new System.Security.Cryptography.RSACryptoServiceProvider(2048)) {
+                    string pubXml = rsa.ToXmlString(false);
+                    byte[] payload = System.Text.Encoding.UTF8.GetBytes(UpdateManager.CanonicalPayload(sampleManifest.Version, sampleManifest.FileName, sampleManifest.Sha256, sampleManifest.Size));
+                    sampleManifest.Signature = Convert.ToBase64String(rsa.SignData(payload, System.Security.Cryptography.CryptoConfig.MapNameToOID("SHA256")));
+                    Check(UpdateManager.VerifyManifestSignature(sampleManifest, pubXml), "Valid RSA-SHA256 update manifest signature verifies cleanly");
+                    string validSig = sampleManifest.Signature;
+                    sampleManifest.Sha256 = new string('b', 64);
+                    Check(!UpdateManager.VerifyManifestSignature(sampleManifest, pubXml), "Tampered SHA-256 in update manifest is rejected by RSA signature check");
+                    sampleManifest.Sha256 = new string('a', 64);
+                    sampleManifest.Signature = Convert.ToBase64String(new byte[256]);
+                    Check(!UpdateManager.VerifyManifestSignature(sampleManifest, pubXml), "Forged RSA signature is rejected");
+                    sampleManifest.Signature = validSig;
+                }
+                string testZip = Path.Combine(sandbox, "update-pkg.zip");
+                string extractDir = Path.Combine(sandbox, "update-stage");
+                using (var z = System.IO.Compression.ZipFile.Open(testZip, System.IO.Compression.ZipArchiveMode.Create)) {
+                    var e1 = z.CreateEntry("ShaiTu.exe"); using (var w = new StreamWriter(e1.Open())) w.Write("exe-ok");
+                    var e2 = z.CreateEntry("..\\evil.dll"); using (var w = new StreamWriter(e2.Open())) w.Write("bad");
+                    var e3 = z.CreateEntry("extra.bat"); using (var w = new StreamWriter(e3.Open())) w.Write("bad");
+                }
+                UpdateManager.ExtractSafePackage(testZip, extractDir);
+                Check(File.Exists(Path.Combine(extractDir, "ShaiTu.exe")) && !File.Exists(Path.Combine(sandbox, "evil.dll")) && !File.Exists(Path.Combine(extractDir, "extra.bat")),
+                    "Update package extraction enforces allowlist and blocks path traversal");
                 results.Add("All " + results.Count + " checks passed. Native clipboard delivery, Explorer drop, tray, fullscreen and physical mixed-DPI monitors require interactive verification.");
             } catch (Exception ex) { results.Add(ex.ToString()); exit = 1; }
             File.WriteAllLines(Path.Combine(output, "test-results.txt"), results, System.Text.Encoding.UTF8);

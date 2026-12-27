@@ -1,8 +1,12 @@
 ﻿param(
     [Parameter(Mandatory = $true)][string]$Version,
     [string]$InputDirectory = '',
-    [string]$OutputDirectory = ''
+    [string]$OutputDirectory = '',
+    [string]$ReleaseNotes = ''
 )
+if ([string]::IsNullOrWhiteSpace($ReleaseNotes)) {
+    $ReleaseNotes = [string]::Concat([char]0x5305,[char]0x542B,[char]0x6700,[char]0x65B0,[char]0x89C6,[char]0x89C9,[char]0x4F18,[char]0x5316,[char]0x3001,[char]0x591A,[char]0x7EBF,[char]0x8DEF,[char]0x7B7E,[char]0x540D,[char]0x4E00,[char]0x952E,[char]0x66F4,[char]0x65B0,[char]0x4E0E,[char]0x529F,[char]0x80FD,[char]0x6539,[char]0x8FDB,[char]0x3002)
+}
 $ErrorActionPreference = 'Stop'
 if ($Version -notmatch '^\d+\.\d+\.\d+$') { throw 'Version must use major.minor.patch.' }
 $taskRoot = Split-Path -Parent $PSScriptRoot
@@ -62,4 +66,30 @@ try {
 } finally { $taskZip.Dispose() }
 $taskHash = (Get-FileHash -LiteralPath $taskZipPath -Algorithm SHA256).Hash.ToLowerInvariant()
 [IO.File]::WriteAllText((Join-Path $OutputDirectory 'SHA256SUMS.txt'), $taskHash + '  ' + $taskZipName + [Environment]::NewLine, [Text.UTF8Encoding]::new($false))
+# 生成多线路一键更新清单 update-manifest.json（若环境变量提供 RSA 私钥则自动附加 RSA-SHA256 数字签名）
+$zipSize = (Get-Item -LiteralPath $taskZipPath).Length
+$signature = ''
+if (![string]::IsNullOrWhiteSpace($env:SHAITU_UPDATE_PRIVATE_KEY)) {
+    $payloadText = "$Version|$taskZipName|$taskHash|$zipSize"
+    $payloadBytes = [Text.Encoding]::UTF8.GetBytes($payloadText)
+    $rsa = New-Object System.Security.Cryptography.RSACryptoServiceProvider
+    try {
+        $rsa.FromXmlString($env:SHAITU_UPDATE_PRIVATE_KEY)
+        $sigBytes = $rsa.SignData($payloadBytes, [System.Security.Cryptography.CryptoConfig]::MapNameToOID('SHA256'))
+        $signature = [Convert]::ToBase64String($sigBytes)
+    } finally { $rsa.Dispose() }
+}
+$manifestObj = [ordered]@{
+    version = $Version
+    tag = ('v' + $Version)
+    file = $taskZipName
+    size = $zipSize
+    sha256 = $taskHash
+    signature = $signature
+    notes = $ReleaseNotes
+    releaseUrl = ('https://github.com/weidaozhong/ShaiTu/releases/tag/v' + $Version)
+    mirrors = @()
+}
+$manifestJson = $manifestObj | ConvertTo-Json -Depth 4
+[IO.File]::WriteAllText((Join-Path $OutputDirectory 'update-manifest.json'), $manifestJson, [Text.UTF8Encoding]::new($false))
 Write-Output "Packaged: $taskZipPath"

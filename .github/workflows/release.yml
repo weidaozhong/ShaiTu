@@ -70,6 +70,7 @@ jobs:
       - name: Package portable ZIP and SHA256
         env:
           VERSION: ${{ steps.version.outputs.version }}
+          SHAITU_UPDATE_PRIVATE_KEY: ${{ secrets.SHAITU_UPDATE_PRIVATE_KEY }}
         run: .\scripts\package-release.ps1 -Version $env:VERSION
 
       - name: Save package and verification records
@@ -80,6 +81,7 @@ jobs:
           path: |
             release/*.zip
             release/SHA256SUMS.txt
+            release/update-manifest.json
             artifacts/test-results.txt
             artifacts/native-smoke/native-smoke-results.txt
           retention-days: 14
@@ -98,6 +100,7 @@ jobs:
             '- Redesigned visual identity across all windows with a fresh light-base icon, fine brushed steel clothesline, and four-tone matte wooden pins.',
             '- Modern tray control center (left or right click) with quick action tiles, toggle switches, and a dedicated right-side More Settings window.',
             '- Upgraded OCR text workbench: smooth continuous line selection highlights, inline side-by-side text proofreading drawer, zoom controls (Ctrl+wheel), multi-photo switching (Left/Right), and direct Save As (Ctrl+S).',
+            '- Built-in multi-route signed one-click updater inside the More Settings panel: silent update badge, live progress bar, SHA-256 & optional RSA-SHA256 verification, silent restart preserving photos, and offline manual download fallback.',
             '- Dragging a photo off the clothesline now opens a custom Save As dialog while keeping the photo on the rope; press Esc or right-click during drag to cancel with live on-screen guidance. Hover close (x) removes a photo.',
             '',
             'Requirements: 64-bit Windows 10 1903+ / Windows 11 and .NET Framework 4.8. Snipaste is optional.',
@@ -112,5 +115,5 @@ jobs:
           ) -join [Environment]::NewLine
           $notesPath = Join-Path $env:RUNNER_TEMP 'shaitu-release-notes.md'
           [IO.File]::WriteAllText($notesPath, $notes, [Text.UTF8Encoding]::new($false))
-          gh release create $env:RELEASE_TAG ('release/ShaiTu-Windows-v' + $env:VERSION + '-portable.zip') 'release/SHA256SUMS.txt' --repo $env:GITHUB_REPOSITORY --verify-tag --title ('ShaiTu ' + $env:RELEASE_TAG) --notes-file $notesPath
+          gh release create $env:RELEASE_TAG ('release/ShaiTu-Windows-v' + $env:VERSION + '-portable.zip') 'release/SHA256SUMS.txt' 'release/update-manifest.json' --repo $env:GITHUB_REPOSITORY --verify-tag --title ('ShaiTu ' + $env:RELEASE_TAG) --notes-file $notesPath
           if ($LASTEXITCODE -ne 0) { throw 'GitHub Release publishing failed.' }

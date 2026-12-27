@@ -10,7 +10,7 @@ using Microsoft.Win32;
 using Forms = System.Windows.Forms;
 
 [assembly: System.Reflection.AssemblyTitle("晒图 · ShaiTu")]
-[assembly: System.Reflection.AssemblyVersion("1.0.0.0")]
+[assembly: System.Reflection.AssemblyVersion("1.1.0.0")]
 [assembly: System.Reflection.AssemblyMetadata("License", "Apache-2.0")]
 
 namespace ShaiTu {
@@ -27,6 +27,8 @@ namespace ShaiTu {
         Forms.NotifyIcon tray;
         TrayPopoverWindow trayPopover;
         DateTime trayPopoverClosedAt = DateTime.MinValue;
+        UpdateManager updater;
+        DispatcherTimer startupUpdateTimer;
         DispatcherTimer timer;
         uint clipboardSequence;
         bool clipboardPending;
@@ -87,6 +89,8 @@ namespace ShaiTu {
             tray = new Forms.NotifyIcon { Text = "晒图 · 截图随手可取", Icon = AppIcons.CreateTrayIcon(), Visible = true };
             tray.MouseUp += OnTrayMouseUp;
             tray.DoubleClick += delegate { CloseTrayPopover(); Show(); };
+            updater = new UpdateManager(CurrentVersion(), Forms.Application.ExecutablePath, Error);
+            updater.StatusChanged += OnUpdateStatusChanged;
             watcher = new IncomingWatcher(app.Dispatcher, delegate(string file) { if (store.ImportFile(file, "监听文件夹")) NewPhoto(); }, Error);
             ConfigureWatcher();
             new WindowInteropHelper(line).EnsureHandle();
@@ -111,6 +115,14 @@ namespace ShaiTu {
             initializing = false;
             if (firstRun && smokeOutput == null) app.Dispatcher.BeginInvoke(new Action(delegate { ShowWelcome(false); }), DispatcherPriority.ApplicationIdle);
             if (line.Pinned && smokeOutput == null) Show();
+            if (smokeOutput == null) {
+                startupUpdateTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(8) };
+                startupUpdateTimer.Tick += delegate {
+                    startupUpdateTimer.Stop();
+                    if (!closing && updater != null) updater.CheckForUpdatesAsync(true);
+                };
+                startupUpdateTimer.Start();
+            }
             if (smokeOutput != null) {
                 line.Place(Forms.Screen.FromPoint(Forms.Cursor.Position));
                 string hotkeyFailure;
@@ -395,6 +407,40 @@ namespace ShaiTu {
             try { pop.Close(); } catch { }
         }
 
+        static string CurrentVersion() {
+            var v = typeof(Program).Assembly.GetName().Version;
+            return v == null ? "1.1.0" : (v.Major + "." + v.Minor + "." + v.Build);
+        }
+
+        void OnUpdateStatusChanged(UpdateStatusSnapshot status) {
+            if (closing || app == null || app.Dispatcher.HasShutdownStarted) return;
+            app.Dispatcher.BeginInvoke(new Action(delegate {
+                if (closing) return;
+                if (tray != null && status != null) {
+                    tray.Text = status.HasUpdate
+                        ? ("晒图 · 发现新版本 v" + status.LatestVersion)
+                        : "晒图 · 截图随手可取";
+                }
+                if (trayPopover != null) trayPopover.NotifyUpdateChanged(status);
+            }));
+        }
+
+        void ExitForUpdate() {
+            if (closing || app == null) return;
+            app.Dispatcher.BeginInvoke(new Action(delegate {
+                if (closing) return;
+                // 热更新重启时不清理用户暂存截图，重启后所有照片与设置完好保留。
+                Cleanup();
+                app.Shutdown();
+            }));
+        }
+
+        void OpenExternalUrl(string url) {
+            if (String.IsNullOrWhiteSpace(url)) url = UpdateManager.ReleasesPageUrl;
+            try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); }
+            catch (Exception ex) { Error(ex); }
+        }
+
         TrayPopoverState ReadTrayState() {
             return new TrayPopoverState {
                 PhotoCount = store.Items.Count,
@@ -409,7 +455,8 @@ namespace ShaiTu {
                 SnipasteEnabled = store.Settings.SnipasteEnabled,
                 ClipboardEnabled = store.Settings.ClipboardEnabled,
                 StartupEnabled = StartupEnabled(),
-                WatchFolder = store.Settings.WatchFolder ?? ""
+                WatchFolder = store.Settings.WatchFolder ?? "",
+                Update = updater == null ? null : updater.Snapshot
             };
         }
 
@@ -464,7 +511,11 @@ namespace ShaiTu {
                 },
                 ShowGuide = delegate { ShowWelcome(true); },
                 ShowAbout = ShowAboutWindow,
-                ExitApp = ExitFromTray
+                ExitApp = ExitFromTray,
+                CheckForUpdates = delegate { if (updater != null) updater.CheckForUpdatesAsync(false); },
+                StartOneClickUpdate = delegate { if (updater != null) updater.StartDownloadAndInstallAsync(ExitForUpdate); },
+                CancelUpdate = delegate { if (updater != null) updater.CancelUpdate(); },
+                OpenManualDownload = delegate(string url) { CloseTrayPopover(); OpenExternalUrl(url); }
             };
 
             TrayPopoverWindow pop = null;
@@ -526,7 +577,7 @@ namespace ShaiTu {
                 System.Windows.Media.RenderOptions.SetBitmapScalingMode(img, System.Windows.Media.BitmapScalingMode.HighQuality);
                 stack.Children.Add(img);
                 stack.Children.Add(new System.Windows.Controls.TextBlock { Text = "晒图 · ShaiTu", FontSize = 17, FontWeight = FontWeights.SemiBold, Foreground = UiTheme.InkPrimary, HorizontalAlignment = HorizontalAlignment.Center });
-                stack.Children.Add(new System.Windows.Controls.TextBlock { Text = "版本 1.0.0 · 桌面截图晾衣绳与本机离线取字", FontSize = 12, Foreground = UiTheme.InkSecondary, Margin = new Thickness(0, 5, 0, 0), HorizontalAlignment = HorizontalAlignment.Center });
+                stack.Children.Add(new System.Windows.Controls.TextBlock { Text = "版本 " + CurrentVersion() + " · 桌面截图晾衣绳与本机离线取字", FontSize = 12, Foreground = UiTheme.InkSecondary, Margin = new Thickness(0, 5, 0, 0), HorizontalAlignment = HorizontalAlignment.Center });
                 stack.Children.Add(new System.Windows.Controls.TextBlock { Text = "Apache License 2.0", FontSize = 11, Foreground = UiTheme.InkMuted, Margin = new Thickness(0, 4, 0, 16), HorizontalAlignment = HorizontalAlignment.Center });
                 var ok = UiTheme.CreateButton("知道了", UiTheme.ButtonKind.Primary, delegate { about.Close(); }, null, 9, new Thickness(24, 7, 24, 7));
                 stack.Children.Add(ok);
@@ -628,6 +679,7 @@ namespace ShaiTu {
         }
         void Cleanup() {
             if (closing) return; closing = true;
+            if (startupUpdateTimer != null) startupUpdateTimer.Stop();
             if (timer != null) timer.Stop(); if (watcher != null) watcher.Dispose();
             if (snipaste != null) snipaste.Dispose();
             if (edgeHandle != null) edgeHandle.Stop();
